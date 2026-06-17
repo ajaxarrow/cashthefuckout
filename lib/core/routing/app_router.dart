@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:cashthefuckout/features/onboarding/presentation/providers/settings_provider.dart';
+import 'package:cashthefuckout/features/accounts/presentation/screens/accounts_screen.dart';
 import 'package:cashthefuckout/features/onboarding/presentation/screens/onboarding_screen.dart';
 
 final appRouterProvider = Provider<GoRouter>((ref) {
@@ -21,6 +22,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     routes: [
       GoRoute(path: '/onboarding', builder: (_, __) => const OnboardingScreen()),
       GoRoute(path: '/dashboard',  builder: (_, __) => const _DashboardPlaceholder()),
+      GoRoute(path: '/accounts',   builder: (_, __) => const AccountsScreen()),
     ],
   );
   ref.onDispose(router.dispose);
