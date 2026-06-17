@@ -4,7 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:cashthefuckout/features/onboarding/presentation/providers/settings_provider.dart';
 import 'package:cashthefuckout/features/accounts/presentation/screens/accounts_screen.dart';
+import 'package:cashthefuckout/features/categories/presentation/screens/categories_screen.dart';
+import 'package:cashthefuckout/features/funding_source_types/presentation/screens/funding_source_types_screen.dart';
 import 'package:cashthefuckout/features/onboarding/presentation/screens/onboarding_screen.dart';
+import 'package:cashthefuckout/features/tags/presentation/screens/tags_screen.dart';
 
 final appRouterProvider = Provider<GoRouter>((ref) {
   final notifier = _SettingsRefreshNotifier(ref);
@@ -22,7 +25,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     routes: [
       GoRoute(path: '/onboarding', builder: (_, __) => const OnboardingScreen()),
       GoRoute(path: '/dashboard',  builder: (_, __) => const _DashboardPlaceholder()),
-      GoRoute(path: '/accounts',   builder: (_, __) => const AccountsScreen()),
+      GoRoute(path: '/accounts',             builder: (_, __) => const AccountsScreen()),
+      GoRoute(path: '/categories',           builder: (_, __) => const CategoriesScreen()),
+      GoRoute(path: '/tags',                 builder: (_, __) => const TagsScreen()),
+      GoRoute(path: '/funding-source-types', builder: (_, __) => const FundingSourceTypesScreen()),
     ],
   );
   ref.onDispose(router.dispose);
