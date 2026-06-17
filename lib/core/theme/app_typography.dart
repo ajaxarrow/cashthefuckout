@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 class AppTypography {
-  static TextTheme get textTheme => TextTheme(
+  static final TextTheme textTheme = TextTheme(
         displayLarge:   GoogleFonts.archivoBlack(fontSize: 48, letterSpacing: -1),
         displayMedium:  GoogleFonts.syne(fontSize: 36, fontWeight: FontWeight.w800),
         headlineLarge:  GoogleFonts.bricolageGrotesque(fontSize: 28, fontWeight: FontWeight.w800),

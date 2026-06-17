@@ -76,6 +76,8 @@ class AccountAllocations extends Table {
   TextColumn get createdAt => text()();
   @override
   Set<Column> get primaryKey => {id};
+  @override
+  Set<List<Column>> get uniqueKeys => [{fundingPeriodId, accountId}];
 }
 
 class SpendingPlans extends Table {
@@ -99,6 +101,28 @@ class CategoryFundingSources extends Table {
   RealColumn get amount => real()();
   @override
   Set<Column> get primaryKey => {id};
+  @override
+  Set<List<Column>> get uniqueKeys => [{spendingPlanId, accountId}];
+}
+
+enum ExpenseType { oneTime, recurring, installment }
+
+class ExpenseTypeConverter extends TypeConverter<ExpenseType, String> {
+  const ExpenseTypeConverter();
+
+  @override
+  ExpenseType fromSql(String fromDb) => switch (fromDb) {
+        'recurring'   => ExpenseType.recurring,
+        'installment' => ExpenseType.installment,
+        _             => ExpenseType.oneTime,
+      };
+
+  @override
+  String toSql(ExpenseType value) => switch (value) {
+        ExpenseType.oneTime     => 'one_time',
+        ExpenseType.recurring   => 'recurring',
+        ExpenseType.installment => 'installment',
+      };
 }
 
 class Expenses extends Table {
@@ -109,12 +133,13 @@ class Expenses extends Table {
   TextColumn get accountId => text().references(BankAccounts, #id)();
   TextColumn get fundingPeriodId =>
       text().references(FundingPeriods, #id)();
-  TextColumn get fundingSourceTypeId => text().nullable()();
+  TextColumn get fundingSourceTypeId => text().nullable().references(FundingSourceTypes, #id)();
   TextColumn get notes => text().nullable()();
   TextColumn get receiptImagePath => text().nullable()();
   TextColumn get expenseDate => text()();
-  TextColumn get expenseType =>
-      text().withDefault(const Constant('one_time'))();
+  TextColumn get expenseType => text()
+      .withDefault(const Constant('one_time'))
+      .map(const ExpenseTypeConverter())();
   TextColumn get createdAt => text()();
   TextColumn get updatedAt => text()();
   @override
@@ -188,49 +213,51 @@ class AppDatabase extends _$AppDatabase {
       );
 
   Future<void> _seedDefaults() async {
-    final now = DateTime.now().toIso8601String();
-    const uuid = Uuid();
+    await transaction(() async {
+      final now = DateTime.now().toIso8601String();
+      const uuid = Uuid();
 
-    for (final name in [
-      'Salary', 'Freelance', 'Side Hustle', 'Bonus',
-      'Commission', 'Allowance', 'Found Money', 'Other'
-    ]) {
-      await into(fundingSourceTypes).insert(FundingSourceTypesCompanion(
-        id: Value(uuid.v4()),
-        name: Value(name),
-        createdAt: Value(now),
-      ));
-    }
+      for (final name in [
+        'Salary', 'Freelance', 'Side Hustle', 'Bonus',
+        'Commission', 'Allowance', 'Found Money', 'Other'
+      ]) {
+        await into(fundingSourceTypes).insertOnConflictUpdate(FundingSourceTypesCompanion(
+          id: Value(uuid.v4()),
+          name: Value(name),
+          createdAt: Value(now),
+        ));
+      }
 
-    for (final name in [
-      'Savings', 'Investments', 'Groceries', 'Food Delivery',
-      'Internet', 'Electricity', 'Water', 'Transportation',
-      'Books', 'Luho', 'Miscellaneous', 'Bad Decisions'
-    ]) {
-      await into(spendingCategories).insert(SpendingCategoriesCompanion(
-        id: Value(uuid.v4()),
-        name: Value(name),
-        createdAt: Value(now),
-      ));
-    }
+      for (final name in [
+        'Savings', 'Investments', 'Groceries', 'Food Delivery',
+        'Internet', 'Electricity', 'Water', 'Transportation',
+        'Books', 'Luho', 'Miscellaneous', 'Bad Decisions'
+      ]) {
+        await into(spendingCategories).insertOnConflictUpdate(SpendingCategoriesCompanion(
+          id: Value(uuid.v4()),
+          name: Value(name),
+          createdAt: Value(now),
+        ));
+      }
 
-    for (final name in [
-      'Need', 'Want', 'Budol', 'Impulse Buy',
-      'Future Regret', 'Retail Therapy', 'Worth It', 'Emergency'
-    ]) {
-      await into(spendingTags).insert(SpendingTagsCompanion(
-        id: Value(uuid.v4()),
-        name: Value(name),
-        createdAt: Value(now),
-      ));
-    }
+      for (final name in [
+        'Need', 'Want', 'Budol', 'Impulse Buy',
+        'Future Regret', 'Retail Therapy', 'Worth It', 'Emergency'
+      ]) {
+        await into(spendingTags).insertOnConflictUpdate(SpendingTagsCompanion(
+          id: Value(uuid.v4()),
+          name: Value(name),
+          createdAt: Value(now),
+        ));
+      }
 
-    await into(userSettings).insert(
-      const UserSettingsCompanion(
-          key: Value('roast_language'), value: Value('taglish')));
-    await into(userSettings).insert(
-      const UserSettingsCompanion(
-          key: Value('roast_intensity'), value: Value('judgmental')));
+      await into(userSettings).insertOnConflictUpdate(
+        const UserSettingsCompanion(
+            key: Value('roast_language'), value: Value('taglish')));
+      await into(userSettings).insertOnConflictUpdate(
+        const UserSettingsCompanion(
+            key: Value('roast_intensity'), value: Value('judgmental')));
+    });
   }
 
   static QueryExecutor _openConnection() {
@@ -246,6 +273,6 @@ class AppDatabase extends _$AppDatabase {
 
 final appDatabaseProvider = Provider<AppDatabase>((ref) {
   final db = AppDatabase();
-  ref.onDispose(db.close);
+  ref.onDispose(() { db.close().ignore(); });
   return db;
 });

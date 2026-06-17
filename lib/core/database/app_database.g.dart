@@ -1914,6 +1914,10 @@ class $AccountAllocationsTable extends AccountAllocations
   @override
   Set<GeneratedColumn> get $primaryKey => {id};
   @override
+  List<Set<GeneratedColumn>> get uniqueKeys => [
+        {fundingPeriodId, accountId},
+      ];
+  @override
   AccountAllocation map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return AccountAllocation(
@@ -2586,6 +2590,10 @@ class $CategoryFundingSourcesTable extends CategoryFundingSources
   @override
   Set<GeneratedColumn> get $primaryKey => {id};
   @override
+  List<Set<GeneratedColumn>> get uniqueKeys => [
+        {spendingPlanId, accountId},
+      ];
+  @override
   CategoryFundingSource map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return CategoryFundingSource(
@@ -2839,7 +2847,10 @@ class $ExpensesTable extends Expenses with TableInfo<$ExpensesTable, Expense> {
   @override
   late final GeneratedColumn<String> fundingSourceTypeId =
       GeneratedColumn<String>('funding_source_type_id', aliasedName, true,
-          type: DriftSqlType.string, requiredDuringInsert: false);
+          type: DriftSqlType.string,
+          requiredDuringInsert: false,
+          defaultConstraints: GeneratedColumn.constraintIsAlways(
+              'REFERENCES funding_source_types (id)'));
   static const VerificationMeta _notesMeta = const VerificationMeta('notes');
   @override
   late final GeneratedColumn<String> notes = GeneratedColumn<String>(
@@ -2860,11 +2871,12 @@ class $ExpensesTable extends Expenses with TableInfo<$ExpensesTable, Expense> {
   static const VerificationMeta _expenseTypeMeta =
       const VerificationMeta('expenseType');
   @override
-  late final GeneratedColumn<String> expenseType = GeneratedColumn<String>(
-      'expense_type', aliasedName, false,
-      type: DriftSqlType.string,
-      requiredDuringInsert: false,
-      defaultValue: const Constant('one_time'));
+  late final GeneratedColumnWithTypeConverter<ExpenseType, String> expenseType =
+      GeneratedColumn<String>('expense_type', aliasedName, false,
+              type: DriftSqlType.string,
+              requiredDuringInsert: false,
+              defaultValue: const Constant('one_time'))
+          .withConverter<ExpenseType>($ExpensesTable.$converterexpenseType);
   static const VerificationMeta _createdAtMeta =
       const VerificationMeta('createdAt');
   @override
@@ -2959,12 +2971,7 @@ class $ExpensesTable extends Expenses with TableInfo<$ExpensesTable, Expense> {
     } else if (isInserting) {
       context.missing(_expenseDateMeta);
     }
-    if (data.containsKey('expense_type')) {
-      context.handle(
-          _expenseTypeMeta,
-          expenseType.isAcceptableOrUnknown(
-              data['expense_type']!, _expenseTypeMeta));
-    }
+    context.handle(_expenseTypeMeta, const VerificationResult.success());
     if (data.containsKey('created_at')) {
       context.handle(_createdAtMeta,
           createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta));
@@ -3005,8 +3012,9 @@ class $ExpensesTable extends Expenses with TableInfo<$ExpensesTable, Expense> {
           DriftSqlType.string, data['${effectivePrefix}receipt_image_path']),
       expenseDate: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}expense_date'])!,
-      expenseType: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}expense_type'])!,
+      expenseType: $ExpensesTable.$converterexpenseType.fromSql(attachedDatabase
+          .typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}expense_type'])!),
       createdAt: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}created_at'])!,
       updatedAt: attachedDatabase.typeMapping
@@ -3018,6 +3026,9 @@ class $ExpensesTable extends Expenses with TableInfo<$ExpensesTable, Expense> {
   $ExpensesTable createAlias(String alias) {
     return $ExpensesTable(attachedDatabase, alias);
   }
+
+  static TypeConverter<ExpenseType, String> $converterexpenseType =
+      const ExpenseTypeConverter();
 }
 
 class Expense extends DataClass implements Insertable<Expense> {
@@ -3030,7 +3041,7 @@ class Expense extends DataClass implements Insertable<Expense> {
   final String? notes;
   final String? receiptImagePath;
   final String expenseDate;
-  final String expenseType;
+  final ExpenseType expenseType;
   final String createdAt;
   final String updatedAt;
   const Expense(
@@ -3064,7 +3075,10 @@ class Expense extends DataClass implements Insertable<Expense> {
       map['receipt_image_path'] = Variable<String>(receiptImagePath);
     }
     map['expense_date'] = Variable<String>(expenseDate);
-    map['expense_type'] = Variable<String>(expenseType);
+    {
+      map['expense_type'] = Variable<String>(
+          $ExpensesTable.$converterexpenseType.toSql(expenseType));
+    }
     map['created_at'] = Variable<String>(createdAt);
     map['updated_at'] = Variable<String>(updatedAt);
     return map;
@@ -3106,7 +3120,7 @@ class Expense extends DataClass implements Insertable<Expense> {
       notes: serializer.fromJson<String?>(json['notes']),
       receiptImagePath: serializer.fromJson<String?>(json['receiptImagePath']),
       expenseDate: serializer.fromJson<String>(json['expenseDate']),
-      expenseType: serializer.fromJson<String>(json['expenseType']),
+      expenseType: serializer.fromJson<ExpenseType>(json['expenseType']),
       createdAt: serializer.fromJson<String>(json['createdAt']),
       updatedAt: serializer.fromJson<String>(json['updatedAt']),
     );
@@ -3124,7 +3138,7 @@ class Expense extends DataClass implements Insertable<Expense> {
       'notes': serializer.toJson<String?>(notes),
       'receiptImagePath': serializer.toJson<String?>(receiptImagePath),
       'expenseDate': serializer.toJson<String>(expenseDate),
-      'expenseType': serializer.toJson<String>(expenseType),
+      'expenseType': serializer.toJson<ExpenseType>(expenseType),
       'createdAt': serializer.toJson<String>(createdAt),
       'updatedAt': serializer.toJson<String>(updatedAt),
     };
@@ -3140,7 +3154,7 @@ class Expense extends DataClass implements Insertable<Expense> {
           Value<String?> notes = const Value.absent(),
           Value<String?> receiptImagePath = const Value.absent(),
           String? expenseDate,
-          String? expenseType,
+          ExpenseType? expenseType,
           String? createdAt,
           String? updatedAt}) =>
       Expense(
@@ -3248,7 +3262,7 @@ class ExpensesCompanion extends UpdateCompanion<Expense> {
   final Value<String?> notes;
   final Value<String?> receiptImagePath;
   final Value<String> expenseDate;
-  final Value<String> expenseType;
+  final Value<ExpenseType> expenseType;
   final Value<String> createdAt;
   final Value<String> updatedAt;
   final Value<int> rowid;
@@ -3332,7 +3346,7 @@ class ExpensesCompanion extends UpdateCompanion<Expense> {
       Value<String?>? notes,
       Value<String?>? receiptImagePath,
       Value<String>? expenseDate,
-      Value<String>? expenseType,
+      Value<ExpenseType>? expenseType,
       Value<String>? createdAt,
       Value<String>? updatedAt,
       Value<int>? rowid}) {
@@ -3385,7 +3399,8 @@ class ExpensesCompanion extends UpdateCompanion<Expense> {
       map['expense_date'] = Variable<String>(expenseDate.value);
     }
     if (expenseType.present) {
-      map['expense_type'] = Variable<String>(expenseType.value);
+      map['expense_type'] = Variable<String>(
+          $ExpensesTable.$converterexpenseType.toSql(expenseType.value));
     }
     if (createdAt.present) {
       map['created_at'] = Variable<String>(createdAt.value);
@@ -5002,6 +5017,27 @@ typedef $$FundingSourceTypesTableUpdateCompanionBuilder
   Value<int> rowid,
 });
 
+final class $$FundingSourceTypesTableReferences extends BaseReferences<
+    _$AppDatabase, $FundingSourceTypesTable, FundingSourceType> {
+  $$FundingSourceTypesTableReferences(
+      super.$_db, super.$_table, super.$_typedResult);
+
+  static MultiTypedResultKey<$ExpensesTable, List<Expense>> _expensesRefsTable(
+          _$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(db.expenses,
+          aliasName: $_aliasNameGenerator(
+              db.fundingSourceTypes.id, db.expenses.fundingSourceTypeId));
+
+  $$ExpensesTableProcessedTableManager get expensesRefs {
+    final manager = $$ExpensesTableTableManager($_db, $_db.expenses)
+        .filter((f) => f.fundingSourceTypeId.id($_item.id));
+
+    final cache = $_typedResult.readTableOrNull(_expensesRefsTable($_db));
+    return ProcessedTableManager(
+        manager.$state.copyWith(prefetchedData: cache));
+  }
+}
+
 class $$FundingSourceTypesTableFilterComposer
     extends Composer<_$AppDatabase, $FundingSourceTypesTable> {
   $$FundingSourceTypesTableFilterComposer({
@@ -5022,6 +5058,27 @@ class $$FundingSourceTypesTableFilterComposer
 
   ColumnFilters<String> get createdAt => $composableBuilder(
       column: $table.createdAt, builder: (column) => ColumnFilters(column));
+
+  Expression<bool> expensesRefs(
+      Expression<bool> Function($$ExpensesTableFilterComposer f) f) {
+    final $$ExpensesTableFilterComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.id,
+        referencedTable: $db.expenses,
+        getReferencedColumn: (t) => t.fundingSourceTypeId,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$ExpensesTableFilterComposer(
+              $db: $db,
+              $table: $db.expenses,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return f(composer);
+  }
 }
 
 class $$FundingSourceTypesTableOrderingComposer
@@ -5066,6 +5123,27 @@ class $$FundingSourceTypesTableAnnotationComposer
 
   GeneratedColumn<String> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  Expression<T> expensesRefs<T extends Object>(
+      Expression<T> Function($$ExpensesTableAnnotationComposer a) f) {
+    final $$ExpensesTableAnnotationComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.id,
+        referencedTable: $db.expenses,
+        getReferencedColumn: (t) => t.fundingSourceTypeId,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$ExpensesTableAnnotationComposer(
+              $db: $db,
+              $table: $db.expenses,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return f(composer);
+  }
 }
 
 class $$FundingSourceTypesTableTableManager extends RootTableManager<
@@ -5077,12 +5155,9 @@ class $$FundingSourceTypesTableTableManager extends RootTableManager<
     $$FundingSourceTypesTableAnnotationComposer,
     $$FundingSourceTypesTableCreateCompanionBuilder,
     $$FundingSourceTypesTableUpdateCompanionBuilder,
-    (
-      FundingSourceType,
-      BaseReferences<_$AppDatabase, $FundingSourceTypesTable, FundingSourceType>
-    ),
+    (FundingSourceType, $$FundingSourceTypesTableReferences),
     FundingSourceType,
-    PrefetchHooks Function()> {
+    PrefetchHooks Function({bool expensesRefs})> {
   $$FundingSourceTypesTableTableManager(
       _$AppDatabase db, $FundingSourceTypesTable table)
       : super(TableManagerState(
@@ -5124,9 +5199,34 @@ class $$FundingSourceTypesTableTableManager extends RootTableManager<
             rowid: rowid,
           ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map((e) => (
+                    e.readTable(table),
+                    $$FundingSourceTypesTableReferences(db, table, e)
+                  ))
               .toList(),
-          prefetchHooksCallback: null,
+          prefetchHooksCallback: ({expensesRefs = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [if (expensesRefs) db.expenses],
+              addJoins: null,
+              getPrefetchedDataCallback: (items) async {
+                return [
+                  if (expensesRefs)
+                    await $_getPrefetchedData(
+                        currentTable: table,
+                        referencedTable: $$FundingSourceTypesTableReferences
+                            ._expensesRefsTable(db),
+                        managerFromTypedResult: (p0) =>
+                            $$FundingSourceTypesTableReferences(db, table, p0)
+                                .expensesRefs,
+                        referencedItemsForCurrentItem:
+                            (item, referencedItems) => referencedItems
+                                .where((e) => e.fundingSourceTypeId == item.id),
+                        typedResults: items)
+                ];
+              },
+            );
+          },
         ));
 }
 
@@ -5139,12 +5239,9 @@ typedef $$FundingSourceTypesTableProcessedTableManager = ProcessedTableManager<
     $$FundingSourceTypesTableAnnotationComposer,
     $$FundingSourceTypesTableCreateCompanionBuilder,
     $$FundingSourceTypesTableUpdateCompanionBuilder,
-    (
-      FundingSourceType,
-      BaseReferences<_$AppDatabase, $FundingSourceTypesTable, FundingSourceType>
-    ),
+    (FundingSourceType, $$FundingSourceTypesTableReferences),
     FundingSourceType,
-    PrefetchHooks Function()>;
+    PrefetchHooks Function({bool expensesRefs})>;
 typedef $$SpendingCategoriesTableCreateCompanionBuilder
     = SpendingCategoriesCompanion Function({
   required String id,
@@ -7364,7 +7461,7 @@ typedef $$ExpensesTableCreateCompanionBuilder = ExpensesCompanion Function({
   Value<String?> notes,
   Value<String?> receiptImagePath,
   required String expenseDate,
-  Value<String> expenseType,
+  Value<ExpenseType> expenseType,
   required String createdAt,
   required String updatedAt,
   Value<int> rowid,
@@ -7379,7 +7476,7 @@ typedef $$ExpensesTableUpdateCompanionBuilder = ExpensesCompanion Function({
   Value<String?> notes,
   Value<String?> receiptImagePath,
   Value<String> expenseDate,
-  Value<String> expenseType,
+  Value<ExpenseType> expenseType,
   Value<String> createdAt,
   Value<String> updatedAt,
   Value<int> rowid,
@@ -7432,6 +7529,21 @@ final class $$ExpensesTableReferences
         manager.$state.copyWith(prefetchedData: [item]));
   }
 
+  static $FundingSourceTypesTable _fundingSourceTypeIdTable(_$AppDatabase db) =>
+      db.fundingSourceTypes.createAlias($_aliasNameGenerator(
+          db.expenses.fundingSourceTypeId, db.fundingSourceTypes.id));
+
+  $$FundingSourceTypesTableProcessedTableManager? get fundingSourceTypeId {
+    if ($_item.fundingSourceTypeId == null) return null;
+    final manager =
+        $$FundingSourceTypesTableTableManager($_db, $_db.fundingSourceTypes)
+            .filter((f) => f.id($_item.fundingSourceTypeId!));
+    final item = $_typedResult.readTableOrNull(_fundingSourceTypeIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+        manager.$state.copyWith(prefetchedData: [item]));
+  }
+
   static MultiTypedResultKey<$ExpenseTagsTable, List<ExpenseTag>>
       _expenseTagsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
           db.expenseTags,
@@ -7478,10 +7590,6 @@ class $$ExpensesTableFilterComposer
   ColumnFilters<double> get amount => $composableBuilder(
       column: $table.amount, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<String> get fundingSourceTypeId => $composableBuilder(
-      column: $table.fundingSourceTypeId,
-      builder: (column) => ColumnFilters(column));
-
   ColumnFilters<String> get notes => $composableBuilder(
       column: $table.notes, builder: (column) => ColumnFilters(column));
 
@@ -7492,8 +7600,10 @@ class $$ExpensesTableFilterComposer
   ColumnFilters<String> get expenseDate => $composableBuilder(
       column: $table.expenseDate, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<String> get expenseType => $composableBuilder(
-      column: $table.expenseType, builder: (column) => ColumnFilters(column));
+  ColumnWithTypeConverterFilters<ExpenseType, ExpenseType, String>
+      get expenseType => $composableBuilder(
+          column: $table.expenseType,
+          builder: (column) => ColumnWithTypeConverterFilters(column));
 
   ColumnFilters<String> get createdAt => $composableBuilder(
       column: $table.createdAt, builder: (column) => ColumnFilters(column));
@@ -7561,6 +7671,26 @@ class $$ExpensesTableFilterComposer
     return composer;
   }
 
+  $$FundingSourceTypesTableFilterComposer get fundingSourceTypeId {
+    final $$FundingSourceTypesTableFilterComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.fundingSourceTypeId,
+        referencedTable: $db.fundingSourceTypes,
+        getReferencedColumn: (t) => t.id,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$FundingSourceTypesTableFilterComposer(
+              $db: $db,
+              $table: $db.fundingSourceTypes,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
+
   Expression<bool> expenseTagsRefs(
       Expression<bool> Function($$ExpenseTagsTableFilterComposer f) f) {
     final $$ExpenseTagsTableFilterComposer composer = $composerBuilder(
@@ -7618,10 +7748,6 @@ class $$ExpensesTableOrderingComposer
 
   ColumnOrderings<double> get amount => $composableBuilder(
       column: $table.amount, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<String> get fundingSourceTypeId => $composableBuilder(
-      column: $table.fundingSourceTypeId,
-      builder: (column) => ColumnOrderings(column));
 
   ColumnOrderings<String> get notes => $composableBuilder(
       column: $table.notes, builder: (column) => ColumnOrderings(column));
@@ -7701,6 +7827,26 @@ class $$ExpensesTableOrderingComposer
             ));
     return composer;
   }
+
+  $$FundingSourceTypesTableOrderingComposer get fundingSourceTypeId {
+    final $$FundingSourceTypesTableOrderingComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.fundingSourceTypeId,
+        referencedTable: $db.fundingSourceTypes,
+        getReferencedColumn: (t) => t.id,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$FundingSourceTypesTableOrderingComposer(
+              $db: $db,
+              $table: $db.fundingSourceTypes,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
 }
 
 class $$ExpensesTableAnnotationComposer
@@ -7718,9 +7864,6 @@ class $$ExpensesTableAnnotationComposer
   GeneratedColumn<double> get amount =>
       $composableBuilder(column: $table.amount, builder: (column) => column);
 
-  GeneratedColumn<String> get fundingSourceTypeId => $composableBuilder(
-      column: $table.fundingSourceTypeId, builder: (column) => column);
-
   GeneratedColumn<String> get notes =>
       $composableBuilder(column: $table.notes, builder: (column) => column);
 
@@ -7730,8 +7873,9 @@ class $$ExpensesTableAnnotationComposer
   GeneratedColumn<String> get expenseDate => $composableBuilder(
       column: $table.expenseDate, builder: (column) => column);
 
-  GeneratedColumn<String> get expenseType => $composableBuilder(
-      column: $table.expenseType, builder: (column) => column);
+  GeneratedColumnWithTypeConverter<ExpenseType, String> get expenseType =>
+      $composableBuilder(
+          column: $table.expenseType, builder: (column) => column);
 
   GeneratedColumn<String> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
@@ -7800,6 +7944,27 @@ class $$ExpensesTableAnnotationComposer
     return composer;
   }
 
+  $$FundingSourceTypesTableAnnotationComposer get fundingSourceTypeId {
+    final $$FundingSourceTypesTableAnnotationComposer composer =
+        $composerBuilder(
+            composer: this,
+            getCurrentColumn: (t) => t.fundingSourceTypeId,
+            referencedTable: $db.fundingSourceTypes,
+            getReferencedColumn: (t) => t.id,
+            builder: (joinBuilder,
+                    {$addJoinBuilderToRootComposer,
+                    $removeJoinBuilderFromRootComposer}) =>
+                $$FundingSourceTypesTableAnnotationComposer(
+                  $db: $db,
+                  $table: $db.fundingSourceTypes,
+                  $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                  joinBuilder: joinBuilder,
+                  $removeJoinBuilderFromRootComposer:
+                      $removeJoinBuilderFromRootComposer,
+                ));
+    return composer;
+  }
+
   Expression<T> expenseTagsRefs<T extends Object>(
       Expression<T> Function($$ExpenseTagsTableAnnotationComposer a) f) {
     final $$ExpenseTagsTableAnnotationComposer composer = $composerBuilder(
@@ -7858,6 +8023,7 @@ class $$ExpensesTableTableManager extends RootTableManager<
         {bool categoryId,
         bool accountId,
         bool fundingPeriodId,
+        bool fundingSourceTypeId,
         bool expenseTagsRefs,
         bool installmentsRefs})> {
   $$ExpensesTableTableManager(_$AppDatabase db, $ExpensesTable table)
@@ -7880,7 +8046,7 @@ class $$ExpensesTableTableManager extends RootTableManager<
             Value<String?> notes = const Value.absent(),
             Value<String?> receiptImagePath = const Value.absent(),
             Value<String> expenseDate = const Value.absent(),
-            Value<String> expenseType = const Value.absent(),
+            Value<ExpenseType> expenseType = const Value.absent(),
             Value<String> createdAt = const Value.absent(),
             Value<String> updatedAt = const Value.absent(),
             Value<int> rowid = const Value.absent(),
@@ -7910,7 +8076,7 @@ class $$ExpensesTableTableManager extends RootTableManager<
             Value<String?> notes = const Value.absent(),
             Value<String?> receiptImagePath = const Value.absent(),
             required String expenseDate,
-            Value<String> expenseType = const Value.absent(),
+            Value<ExpenseType> expenseType = const Value.absent(),
             required String createdAt,
             required String updatedAt,
             Value<int> rowid = const Value.absent(),
@@ -7938,6 +8104,7 @@ class $$ExpensesTableTableManager extends RootTableManager<
               {categoryId = false,
               accountId = false,
               fundingPeriodId = false,
+              fundingSourceTypeId = false,
               expenseTagsRefs = false,
               installmentsRefs = false}) {
             return PrefetchHooks(
@@ -7987,6 +8154,17 @@ class $$ExpensesTableTableManager extends RootTableManager<
                         $$ExpensesTableReferences._fundingPeriodIdTable(db),
                     referencedColumn:
                         $$ExpensesTableReferences._fundingPeriodIdTable(db).id,
+                  ) as T;
+                }
+                if (fundingSourceTypeId) {
+                  state = state.withJoin(
+                    currentTable: table,
+                    currentColumn: table.fundingSourceTypeId,
+                    referencedTable:
+                        $$ExpensesTableReferences._fundingSourceTypeIdTable(db),
+                    referencedColumn: $$ExpensesTableReferences
+                        ._fundingSourceTypeIdTable(db)
+                        .id,
                   ) as T;
                 }
 
@@ -8040,6 +8218,7 @@ typedef $$ExpensesTableProcessedTableManager = ProcessedTableManager<
         {bool categoryId,
         bool accountId,
         bool fundingPeriodId,
+        bool fundingSourceTypeId,
         bool expenseTagsRefs,
         bool installmentsRefs})>;
 typedef $$ExpenseTagsTableCreateCompanionBuilder = ExpenseTagsCompanion
