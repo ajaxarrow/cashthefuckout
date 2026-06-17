@@ -14,7 +14,7 @@ class AccountRepository {
     String? notes,
   }) async {
     final id = const Uuid().v4();
-    final now = DateTime.now().toIso8601String();
+    final now = DateTime.now().toUtc().toIso8601String();
     await _db.into(_db.bankAccounts).insert(BankAccountsCompanion(
       id: Value(id),
       name: Value(name),
@@ -44,7 +44,7 @@ class AccountRepository {
       (_db.update(_db.bankAccounts)..where((t) => t.id.equals(id))).write(
         BankAccountsCompanion(
           currentBalance: Value(newBalance),
-          updatedAt: Value(DateTime.now().toIso8601String()),
+          updatedAt: Value(DateTime.now().toUtc().toIso8601String()),
         ),
       );
 
@@ -60,14 +60,14 @@ class AccountRepository {
         icon: icon != null ? Value(icon) : const Value.absent(),
         color: color != null ? Value(color) : const Value.absent(),
         notes: notes != null ? Value(notes) : const Value.absent(),
-        updatedAt: Value(DateTime.now().toIso8601String()),
+        updatedAt: Value(DateTime.now().toUtc().toIso8601String()),
       ));
 
   Future<void> archive(String id) =>
       (_db.update(_db.bankAccounts)..where((t) => t.id.equals(id))).write(
         BankAccountsCompanion(
           isArchived: const Value(true),
-          updatedAt: Value(DateTime.now().toIso8601String()),
+          updatedAt: Value(DateTime.now().toUtc().toIso8601String()),
         ),
       );
 }

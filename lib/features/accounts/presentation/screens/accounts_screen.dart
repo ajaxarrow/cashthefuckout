@@ -24,12 +24,12 @@ class AccountsScreen extends ConsumerWidget {
             : ListView.builder(
                 itemCount: list.length,
                 itemBuilder: (context, i) {
-                  final a = list[i];
+                  final account = list[i];
                   return ListTile(
-                    title: Text(a.name),
-                    subtitle: Text(formatPHP(a.currentBalance)),
+                    title: Text(account.name),
+                    subtitle: Text(formatPHP(account.currentBalance)),
                     onLongPress: () =>
-                        _showArchiveDialog(context, ref, a.id, a.name),
+                        _showArchiveDialog(context, ref, account.id, account.name),
                   );
                 },
               ),
@@ -54,9 +54,13 @@ class AccountsScreen extends ConsumerWidget {
             child: const Text('Cancel'),
           ),
           TextButton(
-            onPressed: () {
-              ref.read(accountRepositoryProvider).archive(id);
-              Navigator.pop(context);
+            onPressed: () async {
+              try {
+                await ref.read(accountRepositoryProvider).archive(id);
+              } catch (_) {
+                // archive failed; dialog will still close
+              }
+              if (context.mounted) Navigator.pop(context);
             },
             child: const Text('Archive'),
           ),
@@ -70,11 +74,11 @@ class AccountsScreen extends ConsumerWidget {
       context: context,
       isScrollControlled: true,
       builder: (ctx) => _AddAccountSheet(
-        onAdd: (name, balance) {
-          ref
+        onAdd: (name, balance) async {
+          await ref
               .read(accountRepositoryProvider)
               .create(name: name, currentBalance: balance);
-          Navigator.pop(ctx);
+          if (ctx.mounted) Navigator.pop(ctx);
         },
       ),
     );
@@ -82,7 +86,7 @@ class AccountsScreen extends ConsumerWidget {
 }
 
 class _AddAccountSheet extends StatefulWidget {
-  final void Function(String name, double balance) onAdd;
+  final Future<void> Function(String name, double balance) onAdd;
   const _AddAccountSheet({required this.onAdd});
 
   @override
@@ -137,11 +141,11 @@ class _AddAccountSheetState extends State<_AddAccountSheet> {
             SizedBox(
               width: double.infinity,
               child: ElevatedButton(
-                onPressed: () {
+                onPressed: () async {
                   final name = _nameCtrl.text.trim();
                   if (name.isEmpty) return;
                   final balance = double.tryParse(_balanceCtrl.text) ?? 0;
-                  widget.onAdd(name, balance);
+                  await widget.onAdd(name, balance);
                 },
                 child: const Text('Add Account'),
               ),
