@@ -18,9 +18,16 @@ class FundingPeriodDetailScreen extends ConsumerWidget {
     final plans = ref.watch(periodSpendingPlansProvider(periodId));
     final accounts = ref.watch(accountsProvider);
     final categories = ref.watch(categoriesProvider);
+    final period = ref.watch(fundingPeriodByIdProvider(periodId));
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Period Details')),
+      appBar: AppBar(
+        title: period.when(
+          loading: () => const Text('Loading...'),
+          error: (_, __) => const Text('Period Details'),
+          data: (p) => Text(p?.title ?? 'Period Details'),
+        ),
+      ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Column(

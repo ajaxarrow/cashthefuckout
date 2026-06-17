@@ -27,6 +27,12 @@ class _State extends ConsumerState<CreateFundingPeriodScreen> {
     final title = _titleCtrl.text.trim();
     final budget = double.tryParse(_budgetCtrl.text) ?? 0;
     if (title.isEmpty || _startDate == null || _endDate == null || budget <= 0) return;
+    if (!_endDate!.isAfter(_startDate!)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('End date must be after start date.')),
+      );
+      return;
+    }
 
     setState(() => _saving = true);
     try {
@@ -37,8 +43,13 @@ class _State extends ConsumerState<CreateFundingPeriodScreen> {
         totalBudget: budget,
       );
       if (mounted) context.go('/funding-periods');
-    } catch (_) {
-      if (mounted) setState(() => _saving = false);
+    } catch (e) {
+      if (mounted) {
+        setState(() => _saving = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error creating period: $e')),
+        );
+      }
     }
   }
 

@@ -68,7 +68,7 @@ void main() {
       accountId: accountId,
       amount: 100000,
     );
-    expect(
+    await expectLater(
       () => allocationRepo.allocate(
         fundingPeriodId: periodId,
         accountId: accountId,

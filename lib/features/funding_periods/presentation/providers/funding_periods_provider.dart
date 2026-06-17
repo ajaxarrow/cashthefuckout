@@ -33,3 +33,7 @@ final periodSpendingPlansProvider = StreamProvider.family<List<SpendingPlan>, St
   (ref, periodId) =>
       ref.watch(spendingPlanRepositoryProvider).watchPlansForPeriod(periodId),
 );
+
+final fundingPeriodByIdProvider = FutureProvider.family<FundingPeriod?, String>(
+  (ref, id) => ref.watch(fundingPeriodRepositoryProvider).getById(id),
+);

@@ -60,7 +60,7 @@ void main() {
       categoryId: categoryId,
       plannedAmount: 7000,
     );
-    expect(
+    await expectLater(
       () => planRepo.fundCategory(
         spendingPlanId: planId,
         accountId: accountId,
