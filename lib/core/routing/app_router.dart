@@ -8,6 +8,9 @@ import 'package:cashthefuckout/features/categories/presentation/screens/categori
 import 'package:cashthefuckout/features/funding_source_types/presentation/screens/funding_source_types_screen.dart';
 import 'package:cashthefuckout/features/onboarding/presentation/screens/onboarding_screen.dart';
 import 'package:cashthefuckout/features/tags/presentation/screens/tags_screen.dart';
+import 'package:cashthefuckout/features/funding_periods/presentation/screens/funding_periods_screen.dart';
+import 'package:cashthefuckout/features/funding_periods/presentation/screens/create_funding_period_screen.dart';
+import 'package:cashthefuckout/features/funding_periods/presentation/screens/funding_period_detail_screen.dart';
 
 final appRouterProvider = Provider<GoRouter>((ref) {
   final notifier = _SettingsRefreshNotifier(ref);
@@ -29,6 +32,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/categories',           builder: (_, __) => const CategoriesScreen()),
       GoRoute(path: '/tags',                 builder: (_, __) => const TagsScreen()),
       GoRoute(path: '/funding-source-types', builder: (_, __) => const FundingSourceTypesScreen()),
+      GoRoute(path: '/funding-periods',        builder: (_, __) => const FundingPeriodsScreen()),
+      GoRoute(path: '/funding-periods/create', builder: (_, __) => const CreateFundingPeriodScreen()),
+      GoRoute(
+        path: '/funding-periods/:id',
+        builder: (_, state) => FundingPeriodDetailScreen(
+          periodId: state.pathParameters['id']!,
+        ),
+      ),
     ],
   );
   ref.onDispose(router.dispose);
