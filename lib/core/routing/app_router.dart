@@ -11,6 +11,7 @@ import 'package:cashthefuckout/features/tags/presentation/screens/tags_screen.da
 import 'package:cashthefuckout/features/funding_periods/presentation/screens/funding_periods_screen.dart';
 import 'package:cashthefuckout/features/funding_periods/presentation/screens/create_funding_period_screen.dart';
 import 'package:cashthefuckout/features/funding_periods/presentation/screens/funding_period_detail_screen.dart';
+import 'package:cashthefuckout/features/expenses/presentation/screens/add_expense_screen.dart';
 
 final appRouterProvider = Provider<GoRouter>((ref) {
   final notifier = _SettingsRefreshNotifier(ref);
@@ -40,6 +41,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           periodId: state.pathParameters['id']!,
         ),
       ),
+      GoRoute(path: '/expenses/add', builder: (_, __) => const AddExpenseScreen()),
     ],
   );
   ref.onDispose(router.dispose);
