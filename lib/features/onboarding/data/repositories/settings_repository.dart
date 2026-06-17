@@ -17,16 +17,23 @@ class SettingsRepository {
   }
 
   Future<void> save(UserSettings s) async {
-    final pairs = <String, String>{
-      'roast_language':  s.roastLanguage.name,
-      'roast_intensity': s.roastIntensity.name,
-      if (s.userName != null) 'user_name': s.userName!,
-    };
-    for (final e in pairs.entries) {
-      await _db.into(_db.userSettings).insertOnConflictUpdate(
-        UserSettingsCompanion(key: Value(e.key), value: Value(e.value)),
-      );
-    }
+    await _db.transaction(() async {
+      final pairs = <String, String>{
+        'roast_language':  s.roastLanguage.name,
+        'roast_intensity': s.roastIntensity.name,
+      };
+      if (s.userName != null) {
+        pairs['user_name'] = s.userName!;
+      } else {
+        await (_db.delete(_db.userSettings)
+          ..where((t) => t.key.equals('user_name'))).go();
+      }
+      for (final e in pairs.entries) {
+        await _db.into(_db.userSettings).insertOnConflictUpdate(
+          UserSettingsCompanion(key: Value(e.key), value: Value(e.value)),
+        );
+      }
+    });
   }
 
   Stream<UserSettings> watch() => _db.select(_db.userSettings).watch().asyncMap((_) => load());

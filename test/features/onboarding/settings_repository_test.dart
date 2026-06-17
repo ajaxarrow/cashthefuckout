@@ -30,4 +30,11 @@ void main() {
     expect(s.userName, 'Axl');
     expect(s.roastIntensity, RoastIntensity.nuclear);
   });
+
+  test('saving with null userName removes previously set name', () async {
+    await repo.save(const UserSettings(userName: 'Axl', roastLanguage: RoastLanguage.taglish, roastIntensity: RoastIntensity.judgmental));
+    await repo.save(const UserSettings(userName: null, roastLanguage: RoastLanguage.taglish, roastIntensity: RoastIntensity.judgmental));
+    final s = await repo.load();
+    expect(s.userName, isNull);
+  });
 }

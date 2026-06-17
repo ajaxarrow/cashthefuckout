@@ -1,18 +1,17 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:cashthefuckout/features/onboarding/presentation/providers/settings_provider.dart';
 import 'package:cashthefuckout/features/onboarding/presentation/screens/onboarding_screen.dart';
 
-part 'app_router.g.dart';
-
-@riverpod
-GoRouter appRouter(Ref ref) {
-  final settings = ref.watch(settingsProvider);
-  return GoRouter(
+final appRouterProvider = Provider<GoRouter>((ref) {
+  final notifier = _SettingsRefreshNotifier(ref);
+  final router = GoRouter(
     initialLocation: '/onboarding',
+    refreshListenable: notifier,
     redirect: (context, state) {
+      final settings = ref.read(settingsProvider);
       if (settings.isLoading) return null;
       final hasName = settings.valueOrNull?.userName != null;
       if (state.matchedLocation == '/onboarding' && hasName) return '/dashboard';
@@ -21,7 +20,21 @@ GoRouter appRouter(Ref ref) {
     },
     routes: [
       GoRoute(path: '/onboarding', builder: (_, __) => const OnboardingScreen()),
-      GoRoute(path: '/dashboard',  builder: (_, __) => const Scaffold(body: Center(child: Text('Dashboard — coming soon')))),
+      GoRoute(path: '/dashboard',  builder: (_, __) => const _DashboardPlaceholder()),
     ],
   );
+  ref.onDispose(router.dispose);
+  return router;
+});
+
+class _DashboardPlaceholder extends StatelessWidget {
+  const _DashboardPlaceholder();
+  @override
+  Widget build(BuildContext context) => const Scaffold(body: Center(child: Text('Dashboard — coming soon')));
+}
+
+class _SettingsRefreshNotifier extends ChangeNotifier {
+  _SettingsRefreshNotifier(Ref ref) {
+    ref.listen(settingsProvider, (_, __) => notifyListeners());
+  }
 }

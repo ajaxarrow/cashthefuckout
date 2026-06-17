@@ -20,12 +20,17 @@ class _State extends ConsumerState<OnboardingScreen> {
 
   Future<void> _save() async {
     setState(() => _saving = true);
-    await ref.read(settingsRepositoryProvider).save(UserSettings(
-      userName: _nameCtrl.text.trim().isEmpty ? null : _nameCtrl.text.trim(),
-      roastLanguage: _lang,
-      roastIntensity: _intensity,
-    ));
-    if (mounted) context.go('/dashboard');
+    try {
+      final name = _nameCtrl.text.trim();
+      await ref.read(settingsRepositoryProvider).save(UserSettings(
+        userName: name.isEmpty ? null : name,
+        roastLanguage: _lang,
+        roastIntensity: _intensity,
+      ));
+      if (mounted) context.go('/dashboard');
+    } catch (_) {
+      if (mounted) setState(() => _saving = false);
+    }
   }
 
   @override
