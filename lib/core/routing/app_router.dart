@@ -13,6 +13,8 @@ import 'package:cashthefuckout/features/funding_periods/presentation/screens/cre
 import 'package:cashthefuckout/features/funding_periods/presentation/screens/funding_period_detail_screen.dart';
 import 'package:cashthefuckout/features/analytics/presentation/screens/analytics_screen.dart';
 import 'package:cashthefuckout/features/expenses/presentation/screens/add_expense_screen.dart';
+import 'package:cashthefuckout/features/dashboard/presentation/screens/dashboard_screen.dart';
+import 'package:cashthefuckout/features/dashboard/presentation/widgets/scaffold_with_bottom_nav.dart';
 
 final appRouterProvider = Provider<GoRouter>((ref) {
   final notifier = _SettingsRefreshNotifier(ref);
@@ -28,33 +30,35 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       return null;
     },
     routes: [
-      GoRoute(path: '/onboarding', builder: (_, __) => const OnboardingScreen()),
-      GoRoute(path: '/dashboard',  builder: (_, __) => const _DashboardPlaceholder()),
-      GoRoute(path: '/accounts',             builder: (_, __) => const AccountsScreen()),
-      GoRoute(path: '/categories',           builder: (_, __) => const CategoriesScreen()),
-      GoRoute(path: '/tags',                 builder: (_, __) => const TagsScreen()),
-      GoRoute(path: '/funding-source-types', builder: (_, __) => const FundingSourceTypesScreen()),
-      GoRoute(path: '/funding-periods',        builder: (_, __) => const FundingPeriodsScreen()),
-      GoRoute(path: '/funding-periods/create', builder: (_, __) => const CreateFundingPeriodScreen()),
       GoRoute(
-        path: '/funding-periods/:id',
-        builder: (_, state) => FundingPeriodDetailScreen(
-          periodId: state.pathParameters['id']!,
-        ),
+        path: '/onboarding',
+        builder: (_, __) => const OnboardingScreen(),
       ),
-      GoRoute(path: '/expenses/add', builder: (_, __) => const AddExpenseScreen()),
-      GoRoute(path: '/analytics', builder: (_, __) => const AnalyticsScreen()),
+      ShellRoute(
+        builder: (_, __, child) => ScaffoldWithBottomNav(child: child),
+        routes: [
+          GoRoute(path: '/dashboard', builder: (_, __) => const DashboardScreen()),
+          GoRoute(path: '/expenses/add', builder: (_, __) => const AddExpenseScreen()),
+          GoRoute(path: '/funding-periods', builder: (_, __) => const FundingPeriodsScreen()),
+          GoRoute(path: '/funding-periods/create', builder: (_, __) => const CreateFundingPeriodScreen()),
+          GoRoute(
+            path: '/funding-periods/:id',
+            builder: (_, state) => FundingPeriodDetailScreen(
+              periodId: state.pathParameters['id']!,
+            ),
+          ),
+          GoRoute(path: '/analytics', builder: (_, __) => const AnalyticsScreen()),
+          GoRoute(path: '/accounts', builder: (_, __) => const AccountsScreen()),
+          GoRoute(path: '/categories', builder: (_, __) => const CategoriesScreen()),
+          GoRoute(path: '/tags', builder: (_, __) => const TagsScreen()),
+          GoRoute(path: '/funding-source-types', builder: (_, __) => const FundingSourceTypesScreen()),
+        ],
+      ),
     ],
   );
   ref.onDispose(router.dispose);
   return router;
 });
-
-class _DashboardPlaceholder extends StatelessWidget {
-  const _DashboardPlaceholder();
-  @override
-  Widget build(BuildContext context) => const Scaffold(body: Center(child: Text('Dashboard — coming soon')));
-}
 
 class _SettingsRefreshNotifier extends ChangeNotifier {
   _SettingsRefreshNotifier(Ref ref) {
