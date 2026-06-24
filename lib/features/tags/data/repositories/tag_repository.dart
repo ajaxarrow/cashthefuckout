@@ -15,6 +15,14 @@ class TagRepository {
     return id;
   }
 
+  Future<void> update(String id, String name) =>
+      (_db.update(_db.spendingTags)..where((t) => t.id.equals(id))).write(
+        SpendingTagsCompanion(name: Value(name)),
+      );
+
+  Future<void> hardDelete(String id) =>
+      (_db.delete(_db.spendingTags)..where((t) => t.id.equals(id))).go();
+
   Future<List<SpendingTag>> getAll({bool includeArchived = false}) {
     final q = _db.select(_db.spendingTags);
     if (!includeArchived) q.where((t) => t.isArchived.equals(false));

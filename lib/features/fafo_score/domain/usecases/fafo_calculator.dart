@@ -1,3 +1,16 @@
+import 'package:cashthefuckout/features/onboarding/domain/entities/user_settings.dart';
+
+class FafoLevel {
+  final Map<RoastLanguage, String> labels;
+  final Map<RoastLanguage, String> descriptions;
+  const FafoLevel({required this.labels, required this.descriptions});
+
+  String getLabel(RoastLanguage lang) =>
+      labels[lang] ?? labels[RoastLanguage.english]!;
+  String getDescription(RoastLanguage lang) =>
+      descriptions[lang] ?? descriptions[RoastLanguage.english]!;
+}
+
 class FafoInput {
   final double savingsRate;           // 0.0–1.0
   final double budgetComplianceRate;  // 0.0–1.0
@@ -35,23 +48,73 @@ class FafoCalculator {
     return s.round().clamp(0, 100);
   }
 
-  String levelLabel(int score) => switch (score) {
-    <= 20 => 'Financial Monk',
-    <= 40 => 'Functioning Adult',
-    <= 60 => 'Questionable',
-    <= 80 => 'Financial Menace',
-    _     => 'Absolute Goblin',
+  FafoLevel levelData(int score) => switch (score) {
+    <= 20 => const FafoLevel(
+      labels: {
+        RoastLanguage.english:   'Financial Monk',
+        RoastLanguage.taglish:   'Financial Monk',
+        RoastLanguage.bisaglish: 'Financial Monk',
+      },
+      descriptions: {
+        RoastLanguage.english:   'Suspiciously responsible.',
+        RoastLanguage.taglish:   'Suspiciously responsible.',
+        RoastLanguage.bisaglish: 'Suspiciously responsible.',
+      },
+    ),
+    <= 40 => const FafoLevel(
+      labels: {
+        RoastLanguage.english:   'Functioning Adult',
+        RoastLanguage.taglish:   'Functioning Adult',
+        RoastLanguage.bisaglish: 'Functioning Adult',
+      },
+      descriptions: {
+        RoastLanguage.english:   'You are behaving.',
+        RoastLanguage.taglish:   'Nakakapagtakang responsable ka maghandle ng expenses mo',
+        RoastLanguage.bisaglish: 'Responsable ra ka mugunit ug kwarta. Dili katuohan',
+      },
+    ),
+    <= 60 => const FafoLevel(
+      labels: {
+        RoastLanguage.english:   'Questionable',
+        RoastLanguage.taglish:   'Questionable',
+        RoastLanguage.bisaglish: 'Questionable',
+      },
+      descriptions: {
+        RoastLanguage.english:   'We should talk.',
+        RoastLanguage.taglish:   'We should talk.',
+        RoastLanguage.bisaglish: 'Murag di na ni maayo',
+      },
+    ),
+    <= 80 => const FafoLevel(
+      labels: {
+        RoastLanguage.english:   'Financial Menace',
+        RoastLanguage.taglish:   'Alipin ng Salapi',
+        RoastLanguage.bisaglish: 'Gastador nga Giatay',
+      },
+      descriptions: {
+        RoastLanguage.english:   'The warning signs were there.',
+        RoastLanguage.taglish:   'The warning signs were there.',
+        RoastLanguage.bisaglish: 'The warning signs were there.',
+      },
+    ),
+    _ => const FafoLevel(
+      labels: {
+        RoastLanguage.english:   'Absolute Goblin',
+        RoastLanguage.taglish:   'Absolute Goblin',
+        RoastLanguage.bisaglish: 'Absolute Goblin',
+      },
+      descriptions: {
+        RoastLanguage.english:   'You are one purchase away from becoming a cautionary tale.',
+        RoastLanguage.taglish:   'Feeling may confidential funds ampota. Gastador yarn?',
+        RoastLanguage.bisaglish: 'Yawaas buang oy mura mag naay confidential funds',
+      },
+    ),
   };
 
-  String levelDescription(int score) => switch (score) {
-    <= 20 => 'Suspiciously responsible.',
-    <= 40 => 'You are behaving.',
-    <= 60 => 'We should talk.',
-    <= 80 => 'The warning signs were there.',
-    _     => 'You are one purchase away from becoming a cautionary tale.',
-  };
+  // Backward-compat English accessors (used by legacy call sites)
+  String levelLabel(int score) => levelData(score).getLabel(RoastLanguage.english);
+  String levelDescription(int score) => levelData(score).getDescription(RoastLanguage.english);
 
-  // Returns a color hint string for the gauge
   String levelColor(int score) => switch (score) {
     <= 40 => 'green',
     <= 60 => 'yellow',

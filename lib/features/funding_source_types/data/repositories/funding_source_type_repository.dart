@@ -31,4 +31,12 @@ class FundingSourceTypeRepository {
       (_db.update(_db.fundingSourceTypes)..where((t) => t.id.equals(id))).write(
         const FundingSourceTypesCompanion(isArchived: Value(true)),
       );
+
+  Future<void> rename(String id, String newName) =>
+      (_db.update(_db.fundingSourceTypes)..where((t) => t.id.equals(id))).write(
+        FundingSourceTypesCompanion(name: Value(newName)),
+      );
+
+  Future<void> hardDelete(String id) =>
+      (_db.delete(_db.fundingSourceTypes)..where((t) => t.id.equals(id))).go();
 }

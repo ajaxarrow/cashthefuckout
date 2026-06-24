@@ -21,6 +21,7 @@ final fundingPeriodsProvider = StreamProvider<List<FundingPeriod>>(
 );
 
 final activeFundingPeriodProvider = FutureProvider<FundingPeriod?>((ref) {
+  ref.watch(fundingPeriodsProvider);
   return ref.watch(fundingPeriodRepositoryProvider).getActive();
 });
 
@@ -35,5 +36,14 @@ final periodSpendingPlansProvider = StreamProvider.family<List<SpendingPlan>, St
 );
 
 final fundingPeriodByIdProvider = FutureProvider.family<FundingPeriod?, String>(
-  (ref, id) => ref.watch(fundingPeriodRepositoryProvider).getById(id),
+  (ref, id) {
+    // Watch the stream so this re-runs whenever any period is updated (e.g. editBudget).
+    ref.watch(fundingPeriodsProvider);
+    return ref.watch(fundingPeriodRepositoryProvider).getById(id);
+  },
+);
+
+final accountAllocationsForAccountProvider = StreamProvider.family<List<AccountAllocation>, String>(
+  (ref, accountId) =>
+      ref.watch(allocationRepositoryProvider).watchAllocationsForAccount(accountId),
 );

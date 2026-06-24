@@ -2,7 +2,7 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqlite3/open.dart';
 import 'dart:ffi';
-import 'package:cashthefuckout/core/database/app_database.dart';
+import 'package:cashthefuckout/core/database/app_database.dart' hide UserSettings;
 import 'package:cashthefuckout/features/onboarding/data/repositories/settings_repository.dart';
 import 'package:cashthefuckout/features/onboarding/domain/entities/user_settings.dart';
 

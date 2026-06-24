@@ -9,3 +9,12 @@ final accountRepositoryProvider = Provider<AccountRepository>(
 final accountsProvider = StreamProvider<List<BankAccount>>(
   (ref) => ref.watch(accountRepositoryProvider).watchAll(),
 );
+
+final effectiveBalanceProvider = FutureProvider.family<double, String>(
+  (ref, accountId) {
+    // Watch the accounts stream so this recomputes whenever any balance changes
+    // (deposits, transfers, updateBalance calls all trigger accountsProvider)
+    ref.watch(accountsProvider);
+    return ref.watch(accountRepositoryProvider).computeEffectiveBalance(accountId);
+  },
+);

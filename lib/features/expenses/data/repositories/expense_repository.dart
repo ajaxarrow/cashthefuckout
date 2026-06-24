@@ -9,11 +9,20 @@ class ExpenseRepository {
 
   // Validates without blocking. Returns a result indicating whether the
   // expense would exceed the spending plan for this category+period.
+  // If fundingPeriodId is null, skips budget check.
   Future<SmartValidationResult> validateExpense({
     required double amount,
     required String categoryId,
-    required String fundingPeriodId,
+    String? fundingPeriodId,
   }) async {
+    if (fundingPeriodId == null) {
+      return const SmartValidationResult(
+        exceedsBudget: false,
+        message: 'No active funding period.',
+        remaining: double.infinity,
+      );
+    }
+
     // Find the spending plan for this category in this period
     final plans = await (_db.select(_db.spendingPlans)
           ..where((t) =>
@@ -58,11 +67,13 @@ class ExpenseRepository {
     required double amount,
     required String categoryId,
     required String accountId,
-    required String fundingPeriodId,
+    String? fundingPeriodId,
     required DateTime expenseDate,
     String? fundingSourceTypeId,
+    String? merchant,
     String? notes,
     String? receiptImagePath,
+    String? savingsTargetAccountId,
     ExpenseType expenseType = ExpenseType.oneTime,
     List<String> tagIds = const [],
   }) async {
@@ -77,8 +88,10 @@ class ExpenseRepository {
         accountId: Value(accountId),
         fundingPeriodId: Value(fundingPeriodId),
         fundingSourceTypeId: Value(fundingSourceTypeId),
+        merchant: Value(merchant),
         notes: Value(notes),
         receiptImagePath: Value(receiptImagePath),
+        savingsTargetAccountId: Value(savingsTargetAccountId),
         expenseDate: Value(expenseDate.toUtc().toIso8601String()),
         expenseType: Value(expenseType),
         createdAt: Value(now),
@@ -105,7 +118,25 @@ class ExpenseRepository {
   Stream<List<Expense>> watchForPeriod(String fundingPeriodId) =>
       (_db.select(_db.expenses)
             ..where((t) => t.fundingPeriodId.equals(fundingPeriodId))
+            ..orderBy([
+              (t) => OrderingTerm.desc(t.expenseDate),
+              (t) => OrderingTerm.desc(t.createdAt),
+            ]))
+          .watch();
+
+  Stream<List<Expense>> watchAll() =>
+      (_db.select(_db.expenses)
             ..orderBy([(t) => OrderingTerm.desc(t.expenseDate)]))
+          .watch();
+
+  Stream<List<Expense>> watchForDate(String datePrefix, {String? accountId}) =>
+      (_db.select(_db.expenses)
+            ..where((t) {
+              Expression<bool> expr = t.expenseDate.like('$datePrefix%');
+              if (accountId != null) expr = expr & t.accountId.equals(accountId);
+              return expr;
+            })
+            ..orderBy([(t) => OrderingTerm.desc(t.createdAt)]))
           .watch();
 
   Future<List<Expense>> getForDateRange(DateTime start, DateTime end) =>
@@ -115,6 +146,22 @@ class ExpenseRepository {
                 t.expenseDate.isSmallerOrEqualValue(end.toUtc().toIso8601String()))
             ..orderBy([(t) => OrderingTerm.desc(t.expenseDate)]))
           .get();
+
+  Future<int> countMerchantInPeriod(String merchant, String? fundingPeriodId) async {
+    final lower = merchant.toLowerCase().trim();
+    final query = _db.select(_db.expenses);
+    if (fundingPeriodId != null) {
+      query.where((t) => t.fundingPeriodId.equals(fundingPeriodId));
+    }
+    final all = await query.get();
+    return all.where((e) => e.merchant?.toLowerCase().trim() == lower).length;
+  }
+
+  Future<int> countTodayExpenses() async {
+    final today = DateTime.now().toIso8601String().substring(0, 10);
+    final all = await _db.select(_db.expenses).get();
+    return all.where((e) => e.expenseDate.startsWith(today)).length;
+  }
 
   Future<List<String>> getTagsForExpense(String expenseId) async {
     final rows = await (_db.select(_db.expenseTags)

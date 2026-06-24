@@ -9,6 +9,15 @@ class CategoryFundingExceedsPlanException implements Exception {
   String toString() => message;
 }
 
+class DuplicateSpendingPlanException implements Exception {
+  final String existingId;
+  final double existingAmount;
+  const DuplicateSpendingPlanException({
+    required this.existingId,
+    required this.existingAmount,
+  });
+}
+
 class SpendingPlanRepository {
   final AppDatabase _db;
   const SpendingPlanRepository(this._db);
@@ -18,6 +27,19 @@ class SpendingPlanRepository {
     required String categoryId,
     required double plannedAmount,
   }) async {
+    // Check for duplicate before insert
+    final duplicate = await (_db.select(_db.spendingPlans)
+          ..where((t) =>
+              t.fundingPeriodId.equals(fundingPeriodId) &
+              t.categoryId.equals(categoryId)))
+        .getSingleOrNull();
+    if (duplicate != null) {
+      throw DuplicateSpendingPlanException(
+        existingId: duplicate.id,
+        existingAmount: duplicate.plannedAmount,
+      );
+    }
+
     final id = const Uuid().v4();
     final now = DateTime.now().toUtc().toIso8601String();
     await _db.into(_db.spendingPlans).insert(SpendingPlansCompanion(
@@ -30,6 +52,19 @@ class SpendingPlanRepository {
     ));
     return id;
   }
+
+  Future<void> updatePlan(String id, double newAmount) async {
+    final now = DateTime.now().toUtc().toIso8601String();
+    await (_db.update(_db.spendingPlans)..where((t) => t.id.equals(id))).write(
+      SpendingPlansCompanion(
+        plannedAmount: Value(newAmount),
+        updatedAt: Value(now),
+      ),
+    );
+  }
+
+  Future<void> deletePlan(String id) =>
+      (_db.delete(_db.spendingPlans)..where((t) => t.id.equals(id))).go();
 
   Future<List<SpendingPlan>> getPlansForPeriod(String fundingPeriodId) =>
       (_db.select(_db.spendingPlans)

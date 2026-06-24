@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:phosphor_flutter/phosphor_flutter.dart';
+import 'package:cashthefuckout/core/widgets/brutalist_empty_state.dart';
 import 'package:cashthefuckout/features/categories/presentation/providers/categories_provider.dart';
+import 'package:cashthefuckout/core/utils/localized_text.dart';
 
 class CategoriesScreen extends ConsumerWidget {
   const CategoriesScreen({super.key});
@@ -9,12 +12,16 @@ class CategoriesScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final categories = ref.watch(categoriesProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Spending Categories')),
+      appBar: AppBar(title: const LocalizedText('SPENDING CATEGORIES')),
       body: categories.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(child: Text('Error: $e')),
         data: (list) => list.isEmpty
-            ? const Center(child: Text('No categories yet.\nTap + to add one.', textAlign: TextAlign.center))
+            ? BrutalistEmptyState(
+                icon: PhosphorIcons.tag(PhosphorIconsStyle.bold),
+                title: 'NO CATEGORIES YET.',
+                subtitle: 'TAP + TO ADD ONE.',
+              )
             : ListView.builder(
                 itemCount: list.length,
                 itemBuilder: (context, i) {
@@ -38,9 +45,9 @@ class CategoriesScreen extends ConsumerWidget {
       context: context,
       builder: (_) => AlertDialog(
         title: Text('Archive "$name"?'),
-        content: const Text('This category will be hidden from lists.'),
+        content: const LocalizedText('This category will be hidden from lists.'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(context), child: const LocalizedText('Cancel')),
           TextButton(
             onPressed: () async {
               try {
@@ -48,7 +55,7 @@ class CategoriesScreen extends ConsumerWidget {
               } catch (_) {}
               if (context.mounted) Navigator.pop(context);
             },
-            child: const Text('Archive'),
+            child: const LocalizedText('Archive'),
           ),
         ],
       ),
@@ -83,7 +90,7 @@ class _AddCategorySheetState extends State<_AddCategorySheet> {
   Widget build(BuildContext context) => Padding(
     padding: EdgeInsets.only(left: 24, right: 24, top: 24, bottom: MediaQuery.of(context).viewInsets.bottom + 24),
     child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text('Add Category', style: Theme.of(context).textTheme.headlineMedium),
+      LocalizedText('Add Category', style: Theme.of(context).textTheme.headlineMedium),
       const SizedBox(height: 16),
       TextField(controller: _nameCtrl, decoration: const InputDecoration(labelText: 'Category name', border: OutlineInputBorder())),
       const SizedBox(height: 16),
@@ -93,7 +100,7 @@ class _AddCategorySheetState extends State<_AddCategorySheet> {
           if (name.isEmpty) return;
           await widget.onAdd(name);
         },
-        child: const Text('Add Category'),
+        child: const LocalizedText('Add Category'),
       )),
     ]),
   );

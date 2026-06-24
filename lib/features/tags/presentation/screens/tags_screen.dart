@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:phosphor_flutter/phosphor_flutter.dart';
+import 'package:cashthefuckout/core/widgets/brutalist_empty_state.dart';
 import 'package:cashthefuckout/features/tags/presentation/providers/tags_provider.dart';
+import 'package:cashthefuckout/core/utils/localized_text.dart';
 
 class TagsScreen extends ConsumerWidget {
   const TagsScreen({super.key});
@@ -9,12 +12,16 @@ class TagsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final tags = ref.watch(tagsProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Spending Tags')),
+      appBar: AppBar(title: const LocalizedText('SPENDING TAGS')),
       body: tags.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(child: Text('Error: $e')),
         data: (list) => list.isEmpty
-            ? const Center(child: Text('No tags yet.\nTap + to add one.', textAlign: TextAlign.center))
+            ? BrutalistEmptyState(
+                icon: PhosphorIcons.hash(PhosphorIconsStyle.bold),
+                title: 'NO TAGS YET.',
+                subtitle: 'TAP + TO ADD ONE.',
+              )
             : ListView.builder(
                 itemCount: list.length,
                 itemBuilder: (context, i) {
@@ -38,9 +45,9 @@ class TagsScreen extends ConsumerWidget {
       context: context,
       builder: (_) => AlertDialog(
         title: Text('Archive "$name"?'),
-        content: const Text('This tag will be hidden from lists.'),
+        content: const LocalizedText('This tag will be hidden from lists.'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(context), child: const LocalizedText('Cancel')),
           TextButton(
             onPressed: () async {
               try {
@@ -48,7 +55,7 @@ class TagsScreen extends ConsumerWidget {
               } catch (_) {}
               if (context.mounted) Navigator.pop(context);
             },
-            child: const Text('Archive'),
+            child: const LocalizedText('Archive'),
           ),
         ],
       ),
@@ -83,7 +90,7 @@ class _AddTagSheetState extends State<_AddTagSheet> {
   Widget build(BuildContext context) => Padding(
     padding: EdgeInsets.only(left: 24, right: 24, top: 24, bottom: MediaQuery.of(context).viewInsets.bottom + 24),
     child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text('Add Tag', style: Theme.of(context).textTheme.headlineMedium),
+      LocalizedText('Add Tag', style: Theme.of(context).textTheme.headlineMedium),
       const SizedBox(height: 16),
       TextField(controller: _nameCtrl, decoration: const InputDecoration(labelText: 'Tag name', border: OutlineInputBorder())),
       const SizedBox(height: 16),
@@ -93,7 +100,7 @@ class _AddTagSheetState extends State<_AddTagSheet> {
           if (name.isEmpty) return;
           await widget.onAdd(name);
         },
-        child: const Text('Add Tag'),
+        child: const LocalizedText('Add Tag'),
       )),
     ]),
   );

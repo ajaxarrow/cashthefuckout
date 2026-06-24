@@ -1,18 +1,25 @@
 import 'dart:math';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:cashthefuckout/core/database/app_database.dart';
 import 'package:cashthefuckout/features/expenses/presentation/providers/expenses_provider.dart';
 import 'package:cashthefuckout/features/fafo_score/domain/usecases/fafo_calculator.dart';
 import 'package:cashthefuckout/features/funding_periods/presentation/providers/funding_periods_provider.dart';
+import 'package:cashthefuckout/features/onboarding/domain/entities/user_settings.dart';
 
 final fafoCalculatorProvider = Provider<FafoCalculator>((_) => const FafoCalculator());
 
 class FafoResult {
   final int score;
-  final String label;
-  final String description;
+  final FafoLevel level;
 
-  const FafoResult({required this.score, required this.label, required this.description});
+  const FafoResult({required this.score, required this.level});
+
+  // Language-aware accessors
+  String getLabel(RoastLanguage lang) => level.getLabel(lang);
+  String getDescription(RoastLanguage lang) => level.getDescription(lang);
+
+  // Backward-compat English getters
+  String get label => level.getLabel(RoastLanguage.english);
+  String get description => level.getDescription(RoastLanguage.english);
 }
 
 // Computes FafoResult for a given funding period ID
@@ -29,11 +36,7 @@ final fafoScoreProvider = FutureProvider.family<FafoResult, String>((ref, period
   final period = await ref.watch(fundingPeriodRepositoryProvider).getById(periodId);
   if (period == null || expenses.isEmpty) {
     const score = 0;
-    return FafoResult(
-      score: score,
-      label: calc.levelLabel(score),
-      description: calc.levelDescription(score),
-    );
+    return FafoResult(score: score, level: calc.levelData(score));
   }
 
   // Savings rate: assume 10% of budget is savings goal; approximate from unspent budget
@@ -87,9 +90,5 @@ final fafoScoreProvider = FutureProvider.family<FafoResult, String>((ref, period
     spendingVariance: spendingVariance,
   ));
 
-  return FafoResult(
-    score: score,
-    label: calc.levelLabel(score),
-    description: calc.levelDescription(score),
-  );
+  return FafoResult(score: score, level: calc.levelData(score));
 });

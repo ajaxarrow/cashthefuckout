@@ -1,5 +1,5 @@
-import 'dart:math';
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:cashthefuckout/core/theme/app_colors.dart';
 
 class FafoScoreGauge extends StatefulWidget {
@@ -26,7 +26,8 @@ class _FafoScoreGaugeState extends State<FafoScoreGauge>
   @override
   void initState() {
     super.initState();
-    _controller = AnimationController(vsync: this, duration: const Duration(milliseconds: 1200));
+    _controller = AnimationController(
+        vsync: this, duration: const Duration(milliseconds: 900));
     _animation = Tween<double>(begin: 0, end: widget.score / 100).animate(
       CurvedAnimation(parent: _controller, curve: Curves.easeOut),
     );
@@ -37,9 +38,9 @@ class _FafoScoreGaugeState extends State<FafoScoreGauge>
   void didUpdateWidget(FafoScoreGauge oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.score != widget.score) {
-      _animation = Tween<double>(begin: _animation.value, end: widget.score / 100).animate(
-        CurvedAnimation(parent: _controller, curve: Curves.easeOut),
-      );
+      _animation = Tween<double>(
+              begin: _animation.value, end: widget.score / 100)
+          .animate(CurvedAnimation(parent: _controller, curve: Curves.easeOut));
       _controller.forward(from: 0);
     }
   }
@@ -59,83 +60,85 @@ class _FafoScoreGaugeState extends State<FafoScoreGauge>
   @override
   Widget build(BuildContext context) {
     final color = _gaugeColor(widget.score);
-    return Column(
-      children: [
-        SizedBox(
-          width: 200,
-          height: 200,
-          child: AnimatedBuilder(
-            animation: _animation,
-            builder: (context, _) => CustomPaint(
-              painter: _GaugePainter(progress: _animation.value, color: color),
-              child: Center(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      widget.score.toString(),
-                      style: Theme.of(context).textTheme.displayLarge?.copyWith(color: color),
-                    ),
-                    Text('FAFO', style: Theme.of(context).textTheme.labelLarge?.copyWith(color: AppColors.muted)),
-                  ],
+    final t = Theme.of(context).textTheme;
+
+    return Container(
+      decoration: BoxDecoration(
+        border: Border.all(color: color, width: 3),
+      ),
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Text(
+                'FAFO SCORE',
+                style: t.labelSmall?.copyWith(
+                  color: AppColors.muted,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 2,
+                  fontSize: 10,
                 ),
+              ),
+              Text(
+                '${widget.score}/100',
+                style: GoogleFonts.spaceGrotesk(
+                  color: color,
+                  fontWeight: FontWeight.w900,
+                  fontSize: 36,
+                  letterSpacing: -1,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          // Brutalist bar track
+          Container(
+            height: 20,
+            decoration: BoxDecoration(
+              border: Border.all(color: color, width: 2),
+            ),
+            child: AnimatedBuilder(
+              animation: _animation,
+              builder: (_, __) => Row(
+                children: [
+                  Flexible(
+                    flex: (_animation.value * 100).round(),
+                    child: Container(color: color),
+                  ),
+                  Flexible(
+                    flex: 100 - (_animation.value * 100).round(),
+                    child: const SizedBox.shrink(),
+                  ),
+                ],
               ),
             ),
           ),
-        ),
-        const SizedBox(height: 8),
-        Text(widget.label, style: Theme.of(context).textTheme.headlineMedium?.copyWith(color: color)),
-        const SizedBox(height: 4),
-        Text(widget.description, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: AppColors.muted),
-            textAlign: TextAlign.center),
-      ],
+          const SizedBox(height: 10),
+          // Level label
+          Container(
+            color: color,
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            child: Text(
+              widget.label.toUpperCase(),
+              style: t.labelMedium?.copyWith(
+                color: AppColors.dark,
+                fontWeight: FontWeight.w900,
+                letterSpacing: 1.5,
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            widget.description,
+            style: t.bodySmall?.copyWith(color: AppColors.muted, height: 1.4),
+          ),
+        ],
+      ),
     );
   }
-}
-
-class _GaugePainter extends CustomPainter {
-  final double progress; // 0.0–1.0
-  final Color color;
-
-  const _GaugePainter({required this.progress, required this.color});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final center = Offset(size.width / 2, size.height / 2);
-    final radius = min(size.width, size.height) / 2 - 10;
-    const startAngle = pi * 0.75;
-    const sweepTotal = pi * 1.5;
-
-    // Background arc
-    canvas.drawArc(
-      Rect.fromCircle(center: center, radius: radius),
-      startAngle,
-      sweepTotal,
-      false,
-      Paint()
-        ..color = Colors.grey.withAlpha(51)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 16
-        ..strokeCap = StrokeCap.round,
-    );
-
-    // Foreground arc
-    if (progress > 0) {
-      canvas.drawArc(
-        Rect.fromCircle(center: center, radius: radius),
-        startAngle,
-        sweepTotal * progress,
-        false,
-        Paint()
-          ..color = color
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 16
-          ..strokeCap = StrokeCap.round,
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(_GaugePainter oldDelegate) =>
-      oldDelegate.progress != progress || oldDelegate.color != color;
 }

@@ -9,3 +9,7 @@ final categoryRepositoryProvider = Provider<CategoryRepository>(
 final categoriesProvider = StreamProvider<List<SpendingCategory>>(
   (ref) => ref.watch(categoryRepositoryProvider).watchAll(),
 );
+
+final customCategoriesProvider = StreamProvider<List<SpendingCategory>>(
+  (ref) => ref.watch(categoryRepositoryProvider).watchCustom(),
+);

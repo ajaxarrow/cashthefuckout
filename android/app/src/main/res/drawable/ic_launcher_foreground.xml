@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+  <!-- Yellow center flame -->
+  <path android:fillColor="#FFD60A"
+        android:pathData="M54,5 L22,98 L86,98 Z"/>
+
+  <!-- Red offset flame -->
+  <path android:fillColor="#FF3B30"
+        android:pathData="M65,16 L36,98 L94,98 Z"/>
+
+  <!-- Square brutalist C — three white rectangles (left spine, top, bottom) -->
+  <!-- Left vertical spine -->
+  <path android:fillColor="#FFFFFF"
+        android:pathData="M18,18 L32,18 L32,90 L18,90 Z"/>
+  <!-- Top horizontal bar -->
+  <path android:fillColor="#FFFFFF"
+        android:pathData="M18,18 L82,18 L82,32 L18,32 Z"/>
+  <!-- Bottom horizontal bar -->
+  <path android:fillColor="#FFFFFF"
+        android:pathData="M18,76 L82,76 L82,90 L18,90 Z"/>
+
+  <!-- Yellow crossbars cutting through the C (currency symbol lines) -->
+  <path android:fillColor="#FFD60A"
+        android:pathData="M18,48 L78,48 L78,58 L18,58 Z"/>
+  <path android:fillColor="#FFD60A"
+        android:pathData="M18,62 L78,62 L78,72 L18,72 Z"/>
+
+</vector>
