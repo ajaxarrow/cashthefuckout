@@ -3191,6 +3191,16 @@ class $ExpensesTable extends Expenses with TableInfo<$ExpensesTable, Expense> {
   late final GeneratedColumn<String> savingsTargetAccountId =
       GeneratedColumn<String>('savings_target_account_id', aliasedName, true,
           type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _excludeFromBudgetMeta =
+      const VerificationMeta('excludeFromBudget');
+  @override
+  late final GeneratedColumn<bool> excludeFromBudget = GeneratedColumn<bool>(
+      'exclude_from_budget', aliasedName, false,
+      type: DriftSqlType.bool,
+      requiredDuringInsert: false,
+      defaultConstraints: GeneratedColumn.constraintIsAlways(
+          'CHECK ("exclude_from_budget" IN (0, 1))'),
+      defaultValue: const Constant(false));
   static const VerificationMeta _createdAtMeta =
       const VerificationMeta('createdAt');
   @override
@@ -3217,6 +3227,7 @@ class $ExpensesTable extends Expenses with TableInfo<$ExpensesTable, Expense> {
         expenseDate,
         expenseType,
         savingsTargetAccountId,
+        excludeFromBudget,
         createdAt,
         updatedAt
       ];
@@ -3296,6 +3307,12 @@ class $ExpensesTable extends Expenses with TableInfo<$ExpensesTable, Expense> {
           savingsTargetAccountId.isAcceptableOrUnknown(
               data['savings_target_account_id']!, _savingsTargetAccountIdMeta));
     }
+    if (data.containsKey('exclude_from_budget')) {
+      context.handle(
+          _excludeFromBudgetMeta,
+          excludeFromBudget.isAcceptableOrUnknown(
+              data['exclude_from_budget']!, _excludeFromBudgetMeta));
+    }
     if (data.containsKey('created_at')) {
       context.handle(_createdAtMeta,
           createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta));
@@ -3344,6 +3361,8 @@ class $ExpensesTable extends Expenses with TableInfo<$ExpensesTable, Expense> {
       savingsTargetAccountId: attachedDatabase.typeMapping.read(
           DriftSqlType.string,
           data['${effectivePrefix}savings_target_account_id']),
+      excludeFromBudget: attachedDatabase.typeMapping.read(
+          DriftSqlType.bool, data['${effectivePrefix}exclude_from_budget'])!,
       createdAt: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}created_at'])!,
       updatedAt: attachedDatabase.typeMapping
@@ -3373,6 +3392,7 @@ class Expense extends DataClass implements Insertable<Expense> {
   final String expenseDate;
   final ExpenseType expenseType;
   final String? savingsTargetAccountId;
+  final bool excludeFromBudget;
   final String createdAt;
   final String updatedAt;
   const Expense(
@@ -3388,6 +3408,7 @@ class Expense extends DataClass implements Insertable<Expense> {
       required this.expenseDate,
       required this.expenseType,
       this.savingsTargetAccountId,
+      required this.excludeFromBudget,
       required this.createdAt,
       required this.updatedAt});
   @override
@@ -3421,6 +3442,7 @@ class Expense extends DataClass implements Insertable<Expense> {
       map['savings_target_account_id'] =
           Variable<String>(savingsTargetAccountId);
     }
+    map['exclude_from_budget'] = Variable<bool>(excludeFromBudget);
     map['created_at'] = Variable<String>(createdAt);
     map['updated_at'] = Variable<String>(updatedAt);
     return map;
@@ -3451,6 +3473,7 @@ class Expense extends DataClass implements Insertable<Expense> {
       savingsTargetAccountId: savingsTargetAccountId == null && nullToAbsent
           ? const Value.absent()
           : Value(savingsTargetAccountId),
+      excludeFromBudget: Value(excludeFromBudget),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
     );
@@ -3474,6 +3497,7 @@ class Expense extends DataClass implements Insertable<Expense> {
       expenseType: serializer.fromJson<ExpenseType>(json['expenseType']),
       savingsTargetAccountId:
           serializer.fromJson<String?>(json['savingsTargetAccountId']),
+      excludeFromBudget: serializer.fromJson<bool>(json['excludeFromBudget']),
       createdAt: serializer.fromJson<String>(json['createdAt']),
       updatedAt: serializer.fromJson<String>(json['updatedAt']),
     );
@@ -3495,6 +3519,7 @@ class Expense extends DataClass implements Insertable<Expense> {
       'expenseType': serializer.toJson<ExpenseType>(expenseType),
       'savingsTargetAccountId':
           serializer.toJson<String?>(savingsTargetAccountId),
+      'excludeFromBudget': serializer.toJson<bool>(excludeFromBudget),
       'createdAt': serializer.toJson<String>(createdAt),
       'updatedAt': serializer.toJson<String>(updatedAt),
     };
@@ -3513,6 +3538,7 @@ class Expense extends DataClass implements Insertable<Expense> {
           String? expenseDate,
           ExpenseType? expenseType,
           Value<String?> savingsTargetAccountId = const Value.absent(),
+          bool? excludeFromBudget,
           String? createdAt,
           String? updatedAt}) =>
       Expense(
@@ -3536,6 +3562,7 @@ class Expense extends DataClass implements Insertable<Expense> {
         savingsTargetAccountId: savingsTargetAccountId.present
             ? savingsTargetAccountId.value
             : this.savingsTargetAccountId,
+        excludeFromBudget: excludeFromBudget ?? this.excludeFromBudget,
         createdAt: createdAt ?? this.createdAt,
         updatedAt: updatedAt ?? this.updatedAt,
       );
@@ -3564,6 +3591,9 @@ class Expense extends DataClass implements Insertable<Expense> {
       savingsTargetAccountId: data.savingsTargetAccountId.present
           ? data.savingsTargetAccountId.value
           : this.savingsTargetAccountId,
+      excludeFromBudget: data.excludeFromBudget.present
+          ? data.excludeFromBudget.value
+          : this.excludeFromBudget,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
@@ -3584,6 +3614,7 @@ class Expense extends DataClass implements Insertable<Expense> {
           ..write('expenseDate: $expenseDate, ')
           ..write('expenseType: $expenseType, ')
           ..write('savingsTargetAccountId: $savingsTargetAccountId, ')
+          ..write('excludeFromBudget: $excludeFromBudget, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
@@ -3604,6 +3635,7 @@ class Expense extends DataClass implements Insertable<Expense> {
       expenseDate,
       expenseType,
       savingsTargetAccountId,
+      excludeFromBudget,
       createdAt,
       updatedAt);
   @override
@@ -3622,6 +3654,7 @@ class Expense extends DataClass implements Insertable<Expense> {
           other.expenseDate == this.expenseDate &&
           other.expenseType == this.expenseType &&
           other.savingsTargetAccountId == this.savingsTargetAccountId &&
+          other.excludeFromBudget == this.excludeFromBudget &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt);
 }
@@ -3639,6 +3672,7 @@ class ExpensesCompanion extends UpdateCompanion<Expense> {
   final Value<String> expenseDate;
   final Value<ExpenseType> expenseType;
   final Value<String?> savingsTargetAccountId;
+  final Value<bool> excludeFromBudget;
   final Value<String> createdAt;
   final Value<String> updatedAt;
   final Value<int> rowid;
@@ -3655,6 +3689,7 @@ class ExpensesCompanion extends UpdateCompanion<Expense> {
     this.expenseDate = const Value.absent(),
     this.expenseType = const Value.absent(),
     this.savingsTargetAccountId = const Value.absent(),
+    this.excludeFromBudget = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -3672,6 +3707,7 @@ class ExpensesCompanion extends UpdateCompanion<Expense> {
     required String expenseDate,
     this.expenseType = const Value.absent(),
     this.savingsTargetAccountId = const Value.absent(),
+    this.excludeFromBudget = const Value.absent(),
     required String createdAt,
     required String updatedAt,
     this.rowid = const Value.absent(),
@@ -3695,6 +3731,7 @@ class ExpensesCompanion extends UpdateCompanion<Expense> {
     Expression<String>? expenseDate,
     Expression<String>? expenseType,
     Expression<String>? savingsTargetAccountId,
+    Expression<bool>? excludeFromBudget,
     Expression<String>? createdAt,
     Expression<String>? updatedAt,
     Expression<int>? rowid,
@@ -3714,6 +3751,7 @@ class ExpensesCompanion extends UpdateCompanion<Expense> {
       if (expenseType != null) 'expense_type': expenseType,
       if (savingsTargetAccountId != null)
         'savings_target_account_id': savingsTargetAccountId,
+      if (excludeFromBudget != null) 'exclude_from_budget': excludeFromBudget,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (rowid != null) 'rowid': rowid,
@@ -3733,6 +3771,7 @@ class ExpensesCompanion extends UpdateCompanion<Expense> {
       Value<String>? expenseDate,
       Value<ExpenseType>? expenseType,
       Value<String?>? savingsTargetAccountId,
+      Value<bool>? excludeFromBudget,
       Value<String>? createdAt,
       Value<String>? updatedAt,
       Value<int>? rowid}) {
@@ -3750,6 +3789,7 @@ class ExpensesCompanion extends UpdateCompanion<Expense> {
       expenseType: expenseType ?? this.expenseType,
       savingsTargetAccountId:
           savingsTargetAccountId ?? this.savingsTargetAccountId,
+      excludeFromBudget: excludeFromBudget ?? this.excludeFromBudget,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       rowid: rowid ?? this.rowid,
@@ -3798,6 +3838,9 @@ class ExpensesCompanion extends UpdateCompanion<Expense> {
       map['savings_target_account_id'] =
           Variable<String>(savingsTargetAccountId.value);
     }
+    if (excludeFromBudget.present) {
+      map['exclude_from_budget'] = Variable<bool>(excludeFromBudget.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<String>(createdAt.value);
     }
@@ -3825,6 +3868,7 @@ class ExpensesCompanion extends UpdateCompanion<Expense> {
           ..write('expenseDate: $expenseDate, ')
           ..write('expenseType: $expenseType, ')
           ..write('savingsTargetAccountId: $savingsTargetAccountId, ')
+          ..write('excludeFromBudget: $excludeFromBudget, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('rowid: $rowid')
@@ -10697,6 +10741,7 @@ typedef $$ExpensesTableCreateCompanionBuilder = ExpensesCompanion Function({
   required String expenseDate,
   Value<ExpenseType> expenseType,
   Value<String?> savingsTargetAccountId,
+  Value<bool> excludeFromBudget,
   required String createdAt,
   required String updatedAt,
   Value<int> rowid,
@@ -10714,6 +10759,7 @@ typedef $$ExpensesTableUpdateCompanionBuilder = ExpensesCompanion Function({
   Value<String> expenseDate,
   Value<ExpenseType> expenseType,
   Value<String?> savingsTargetAccountId,
+  Value<bool> excludeFromBudget,
   Value<String> createdAt,
   Value<String> updatedAt,
   Value<int> rowid,
@@ -10847,6 +10893,10 @@ class $$ExpensesTableFilterComposer
 
   ColumnFilters<String> get savingsTargetAccountId => $composableBuilder(
       column: $table.savingsTargetAccountId,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<bool> get excludeFromBudget => $composableBuilder(
+      column: $table.excludeFromBudget,
       builder: (column) => ColumnFilters(column));
 
   ColumnFilters<String> get createdAt => $composableBuilder(
@@ -11013,6 +11063,10 @@ class $$ExpensesTableOrderingComposer
       column: $table.savingsTargetAccountId,
       builder: (column) => ColumnOrderings(column));
 
+  ColumnOrderings<bool> get excludeFromBudget => $composableBuilder(
+      column: $table.excludeFromBudget,
+      builder: (column) => ColumnOrderings(column));
+
   ColumnOrderings<String> get createdAt => $composableBuilder(
       column: $table.createdAt, builder: (column) => ColumnOrderings(column));
 
@@ -11133,6 +11187,9 @@ class $$ExpensesTableAnnotationComposer
 
   GeneratedColumn<String> get savingsTargetAccountId => $composableBuilder(
       column: $table.savingsTargetAccountId, builder: (column) => column);
+
+  GeneratedColumn<bool> get excludeFromBudget => $composableBuilder(
+      column: $table.excludeFromBudget, builder: (column) => column);
 
   GeneratedColumn<String> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
@@ -11306,6 +11363,7 @@ class $$ExpensesTableTableManager extends RootTableManager<
             Value<String> expenseDate = const Value.absent(),
             Value<ExpenseType> expenseType = const Value.absent(),
             Value<String?> savingsTargetAccountId = const Value.absent(),
+            Value<bool> excludeFromBudget = const Value.absent(),
             Value<String> createdAt = const Value.absent(),
             Value<String> updatedAt = const Value.absent(),
             Value<int> rowid = const Value.absent(),
@@ -11323,6 +11381,7 @@ class $$ExpensesTableTableManager extends RootTableManager<
             expenseDate: expenseDate,
             expenseType: expenseType,
             savingsTargetAccountId: savingsTargetAccountId,
+            excludeFromBudget: excludeFromBudget,
             createdAt: createdAt,
             updatedAt: updatedAt,
             rowid: rowid,
@@ -11340,6 +11399,7 @@ class $$ExpensesTableTableManager extends RootTableManager<
             required String expenseDate,
             Value<ExpenseType> expenseType = const Value.absent(),
             Value<String?> savingsTargetAccountId = const Value.absent(),
+            Value<bool> excludeFromBudget = const Value.absent(),
             required String createdAt,
             required String updatedAt,
             Value<int> rowid = const Value.absent(),
@@ -11357,6 +11417,7 @@ class $$ExpensesTableTableManager extends RootTableManager<
             expenseDate: expenseDate,
             expenseType: expenseType,
             savingsTargetAccountId: savingsTargetAccountId,
+            excludeFromBudget: excludeFromBudget,
             createdAt: createdAt,
             updatedAt: updatedAt,
             rowid: rowid,

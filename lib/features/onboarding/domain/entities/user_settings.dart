@@ -31,6 +31,7 @@ class UserSettings {
   final String currencySymbol;
   final ThemeMode themeMode;
   final String selectedPresetId;
+  final bool allowEditExpense;
 
   const UserSettings({
     this.userName,
@@ -43,6 +44,7 @@ class UserSettings {
     this.currencySymbol = '₱',
     this.themeMode = ThemeMode.system,
     this.selectedPresetId = 'default',
+    this.allowEditExpense = false,
   });
 
   const UserSettings.defaults()
@@ -55,7 +57,8 @@ class UserSettings {
         showRoasts = true,
         currencySymbol = '₱',
         themeMode = ThemeMode.system,
-        selectedPresetId = 'default';
+        selectedPresetId = 'default',
+        allowEditExpense = false;
 
   bool get isBisaglish => roastLanguage == RoastLanguage.bisaglish;
   bool get isTaglish => roastLanguage == RoastLanguage.taglish;
@@ -72,6 +75,7 @@ class UserSettings {
     String? currencySymbol,
     ThemeMode? themeMode,
     String? selectedPresetId,
+    bool? allowEditExpense,
   }) =>
       UserSettings(
         userName: userName ?? this.userName,
@@ -84,5 +88,6 @@ class UserSettings {
         currencySymbol: currencySymbol ?? this.currencySymbol,
         themeMode: themeMode ?? this.themeMode,
         selectedPresetId: selectedPresetId ?? this.selectedPresetId,
+        allowEditExpense: allowEditExpense ?? this.allowEditExpense,
       );
 }

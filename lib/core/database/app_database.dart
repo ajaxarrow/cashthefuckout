@@ -153,6 +153,7 @@ class Expenses extends Table {
       .withDefault(const Constant('one_time'))
       .map(const ExpenseTypeConverter())();
   TextColumn get savingsTargetAccountId => text().nullable()();
+  BoolColumn get excludeFromBudget => boolean().withDefault(const Constant(false))();
   TextColumn get createdAt => text()();
   TextColumn get updatedAt => text()();
   @override
@@ -299,7 +300,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.executor);
 
   @override
-  int get schemaVersion => 9;
+  int get schemaVersion => 10;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -375,6 +376,9 @@ class AppDatabase extends _$AppDatabase {
                 created_at TEXT NOT NULL
               )
             ''');
+          }
+          if (from < 10) {
+            await customStatement('ALTER TABLE expenses ADD COLUMN exclude_from_budget INTEGER NOT NULL DEFAULT 0');
           }
         },
       );

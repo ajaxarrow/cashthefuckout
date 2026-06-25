@@ -21,6 +21,7 @@ class SettingsRepository {
       currencySymbol: map['currency_symbol'] ?? '₱',
       themeMode: ThemeMode.values.firstWhere((m) => m.name == map['theme_mode'], orElse: () => ThemeMode.system),
       selectedPresetId: map['selected_preset_id'] ?? 'default',
+      allowEditExpense: map['allow_edit_expense'] == 'true',
     );
   }
 
@@ -36,6 +37,7 @@ class SettingsRepository {
         'currency_symbol':          s.currencySymbol,
         'theme_mode':               s.themeMode.name,
         'selected_preset_id':       s.selectedPresetId,
+        'allow_edit_expense':       s.allowEditExpense.toString(),
       };
       if (s.userName != null) {
         pairs['user_name'] = s.userName!;

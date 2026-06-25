@@ -71,6 +71,112 @@ class _DailyCrimesContentState extends ConsumerState<DailyCrimesContent> {
   void _prev() => setState(() => _selectedDate = _selectedDate.subtract(const Duration(days: 1)));
   void _next() => setState(() => _selectedDate = _selectedDate.add(const Duration(days: 1)));
 
+  Future<void> _showExpenseEditDialog(BuildContext ctx, Expense expense, String categoryName) async {
+    final repo = ref.read(expenseRepositoryProvider);
+    await showDialog<void>(
+      context: ctx,
+      builder: (dialogCtx) {
+        final t = Theme.of(dialogCtx).textTheme;
+        return Dialog(
+          shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('EDIT EXPENSE', style: t.headlineMedium?.copyWith(fontWeight: FontWeight.w900, letterSpacing: 2)),
+                const SizedBox(height: 4),
+                Container(height: 2, color: AppColors.primary),
+                const SizedBox(height: 16),
+                Text(categoryName.toUpperCase(), style: t.titleMedium?.copyWith(fontWeight: FontWeight.w900, letterSpacing: 1)),
+                const SizedBox(height: 4),
+                Text(formatPHP(expense.amount), style: t.titleLarge?.copyWith(color: AppColors.primary, fontWeight: FontWeight.w900)),
+                if (expense.merchant != null && expense.merchant!.isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  Text(expense.merchant!, style: t.bodyMedium?.copyWith(color: AppColors.muted)),
+                ],
+                const SizedBox(height: 20),
+                Container(height: 1, color: AppColors.border),
+                const SizedBox(height: 16),
+                StatefulBuilder(
+                  builder: (sbCtx, setSbState) {
+                    final excluded = expense.excludeFromBudget;
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('BUDGET EXCLUSION', style: t.labelLarge?.copyWith(color: AppColors.muted, letterSpacing: 1.5)),
+                        const SizedBox(height: 8),
+                        GestureDetector(
+                          onTap: () async {
+                            await repo.updateExcludeFromBudget(expense.id, !excluded);
+                            if (dialogCtx.mounted) Navigator.pop(dialogCtx);
+                          },
+                          child: Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: excluded ? AppColors.warning.withValues(alpha: 0.12) : Colors.transparent,
+                              border: Border.all(
+                                color: excluded ? AppColors.warning : AppColors.border,
+                                width: 2,
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                PhosphorIcon(
+                                  excluded
+                                      ? PhosphorIcons.prohibit(PhosphorIconsStyle.bold)
+                                      : PhosphorIcons.checkCircle(PhosphorIconsStyle.bold),
+                                  size: 18,
+                                  color: excluded ? AppColors.warning : AppColors.muted,
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        excluded ? 'EXCLUDED FROM BUDGET' : 'INCLUDE IN BUDGET',
+                                        style: t.labelLarge?.copyWith(
+                                          fontWeight: FontWeight.w900,
+                                          letterSpacing: 1,
+                                          color: excluded ? AppColors.warning : null,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        excluded
+                                            ? 'Tap to count this toward your budget again'
+                                            : 'Tap to exclude this from budget calculations',
+                                        style: t.bodySmall?.copyWith(color: AppColors.muted),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    );
+                  },
+                ),
+                const SizedBox(height: 20),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton(
+                    onPressed: () => Navigator.pop(dialogCtx),
+                    child: const Text('CLOSE'),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final params = (date: _datePrefix, accountId: widget.accountId);
@@ -83,6 +189,7 @@ class _DailyCrimesContentState extends ConsumerState<DailyCrimesContent> {
     final language = settings.valueOrNull?.roastLanguage ?? RoastLanguage.taglish;
     final intensity = settings.valueOrNull?.roastIntensity ?? RoastIntensity.judgmental;
     final userName = settings.valueOrNull?.userName;
+    final allowEditExpense = settings.valueOrNull?.allowEditExpense ?? false;
 
     // Transfers for the selected day, optionally filtered by account
     final transferList = (allTransfers.valueOrNull ?? <Transfer>[])
@@ -208,11 +315,13 @@ class _DailyCrimesContentState extends ConsumerState<DailyCrimesContent> {
                             expense.id,
                           );
                           return _ExpenseItem(
+                            expense: expense,
                             categoryName: catName,
-                            amount: expense.amount,
-                            merchant: expense.merchant,
-                            timeStr: formatTimeOnly(expense.createdAt),
                             roast: roast,
+                            allowEditExpense: allowEditExpense,
+                            onLongPress: allowEditExpense
+                                ? () => _showExpenseEditDialog(context, expense, catName)
+                                : null,
                           );
                         }),
                       ],
@@ -226,71 +335,109 @@ class _DailyCrimesContentState extends ConsumerState<DailyCrimesContent> {
 // ── Item widgets ──────────────────────────────────────────────────────────────
 
 class _ExpenseItem extends StatelessWidget {
+  final Expense expense;
   final String categoryName;
-  final double amount;
-  final String? merchant;
-  final String timeStr;
   final String roast;
+  final bool allowEditExpense;
+  final VoidCallback? onLongPress;
 
   const _ExpenseItem({
+    required this.expense,
     required this.categoryName,
-    required this.amount,
-    required this.merchant,
-    required this.timeStr,
     required this.roast,
+    required this.allowEditExpense,
+    this.onLongPress,
   });
 
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: AppColors.border, width: 1)),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.only(top: 5, right: 12),
-            child: Container(
-              width: 8, height: 8,
-              decoration: BoxDecoration(color: AppColors.primary, shape: BoxShape.circle),
-            ),
-          ),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Expanded(
-                      child: Text(
-                        categoryName.toUpperCase(),
-                        style: t.bodyLarge?.copyWith(fontWeight: FontWeight.w900, letterSpacing: 0.5),
-                      ),
-                    ),
-                    Text(
-                      formatPHP(amount),
-                      style: t.bodyLarge?.copyWith(color: AppColors.primary, fontWeight: FontWeight.w900),
-                    ),
-                  ],
+    final excluded = expense.excludeFromBudget;
+    return GestureDetector(
+      onLongPress: onLongPress,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        decoration: BoxDecoration(
+          color: excluded ? AppColors.warning.withValues(alpha: 0.06) : null,
+          border: Border(bottom: BorderSide(color: AppColors.border, width: 1)),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(top: 5, right: 12),
+              child: Container(
+                width: 8, height: 8,
+                decoration: BoxDecoration(
+                  color: excluded ? AppColors.warning : AppColors.primary,
+                  shape: BoxShape.circle,
                 ),
-                if (merchant != null && merchant!.isNotEmpty) ...[
-                  const SizedBox(height: 2),
-                  Text(merchant!, style: t.bodyMedium?.copyWith(color: AppColors.muted, letterSpacing: 0.3)),
-                ],
-                if (timeStr.isNotEmpty) ...[
-                  const SizedBox(height: 2),
-                  Text(timeStr, style: t.bodySmall?.copyWith(color: AppColors.muted, letterSpacing: 0.5)),
-                ],
-                const SizedBox(height: 4),
-                Text(roast, style: t.bodySmall?.copyWith(color: AppColors.muted, fontStyle: FontStyle.italic, height: 1.4)),
-              ],
+              ),
             ),
-          ),
-        ],
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Expanded(
+                        child: Row(
+                          children: [
+                            Flexible(
+                              child: Text(
+                                categoryName.toUpperCase(),
+                                style: t.bodyLarge?.copyWith(fontWeight: FontWeight.w900, letterSpacing: 0.5),
+                              ),
+                            ),
+                            if (excluded) ...[
+                              const SizedBox(width: 6),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+                                color: AppColors.warning,
+                                child: Text(
+                                  'EXCL',
+                                  style: t.labelSmall?.copyWith(
+                                    color: AppColors.dark,
+                                    fontWeight: FontWeight.w900,
+                                    fontSize: 8,
+                                    letterSpacing: 0.5,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                      Text(
+                        formatPHP(expense.amount),
+                        style: t.bodyLarge?.copyWith(
+                          color: excluded ? AppColors.muted : AppColors.primary,
+                          fontWeight: FontWeight.w900,
+                          decoration: excluded ? TextDecoration.lineThrough : null,
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (expense.merchant != null && expense.merchant!.isNotEmpty) ...[
+                    const SizedBox(height: 2),
+                    Text(expense.merchant!, style: t.bodyMedium?.copyWith(color: AppColors.muted, letterSpacing: 0.3)),
+                  ],
+                  if (formatTimeOnly(expense.createdAt).isNotEmpty) ...[
+                    const SizedBox(height: 2),
+                    Text(formatTimeOnly(expense.createdAt), style: t.bodySmall?.copyWith(color: AppColors.muted, letterSpacing: 0.5)),
+                  ],
+                  const SizedBox(height: 4),
+                  Text(roast, style: t.bodySmall?.copyWith(color: AppColors.muted, fontStyle: FontStyle.italic, height: 1.4)),
+                  if (allowEditExpense && !excluded) ...[
+                    const SizedBox(height: 4),
+                    Text('HOLD TO EDIT', style: t.bodySmall?.copyWith(color: AppColors.muted.withValues(alpha: 0.5), fontSize: 9, letterSpacing: 1)),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

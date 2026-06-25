@@ -40,11 +40,12 @@ class ExpenseRepository {
 
     final plannedAmount = plans.first.plannedAmount;
 
-    // Sum existing expenses for this category+period
+    // Sum existing expenses for this category+period, excluding budget-exempt ones
     final existing = await (_db.select(_db.expenses)
           ..where((t) =>
               t.fundingPeriodId.equals(fundingPeriodId) &
-              t.categoryId.equals(categoryId)))
+              t.categoryId.equals(categoryId) &
+              t.excludeFromBudget.equals(false)))
         .get();
 
     final totalSpent = existing.fold(0.0, (sum, e) => sum + e.amount);
@@ -168,5 +169,15 @@ class ExpenseRepository {
           ..where((t) => t.expenseId.equals(expenseId)))
         .get();
     return rows.map((r) => r.tagId).toList();
+  }
+
+  Future<void> updateExcludeFromBudget(String id, bool exclude) async {
+    final now = DateTime.now().toUtc().toIso8601String();
+    await (_db.update(_db.expenses)..where((t) => t.id.equals(id))).write(
+      ExpensesCompanion(
+        excludeFromBudget: Value(exclude),
+        updatedAt: Value(now),
+      ),
+    );
   }
 }

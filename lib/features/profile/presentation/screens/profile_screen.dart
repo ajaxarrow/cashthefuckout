@@ -343,6 +343,22 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                         Expanded(child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
+                            LocalizedText('ALLOW EXPENSE EDIT', style: t.labelLarge?.copyWith(fontWeight: FontWeight.w900, letterSpacing: 1)),
+                            const SizedBox(height: 2),
+                            LocalizedText('Long-press any expense to exclude it from budget', style: t.bodySmall?.copyWith(color: AppColors.muted)),
+                          ],
+                        )),
+                        Switch(
+                          value: s.allowEditExpense,
+                          onChanged: (v) => _saveSettings(s.copyWith(allowEditExpense: v)),
+                          activeThumbColor: AppColors.primary,
+                        ),
+                      ]),
+                      const Divider(height: 24),
+                      Row(children: [
+                        Expanded(child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
                             LocalizedText('CURRENCY SYMBOL', style: t.labelLarge?.copyWith(fontWeight: FontWeight.w900, letterSpacing: 1)),
                             const SizedBox(height: 2),
                             LocalizedText('Symbol shown on all amounts', style: t.bodySmall?.copyWith(color: AppColors.muted)),

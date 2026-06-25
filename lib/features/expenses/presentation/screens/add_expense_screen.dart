@@ -450,7 +450,7 @@ class _State extends ConsumerState<AddExpenseScreen> {
           const SizedBox(height: 6),
           TextField(
             controller: _merchantCtrl,
-            style: t.bodyLarge?.copyWith(color: AppColors.dark),
+            style: t.bodyLarge?.copyWith(color: isDark ? Colors.white : AppColors.dark),
             decoration: const InputDecoration(
               hintText: 'Grab, Shopee, 7-Eleven...',
               border: OutlineInputBorder(),
@@ -472,7 +472,7 @@ class _State extends ConsumerState<AddExpenseScreen> {
                   hint: const Text('Select category'),
                   decoration: const InputDecoration(border: OutlineInputBorder()),
                   dropdownColor: Colors.white,
-                  style: t.bodyLarge?.copyWith(color: AppColors.dark),
+                  style: t.bodyLarge?.copyWith(color: isDark ? Colors.white : AppColors.dark),
                   items: [
                     ...list.map((c) => DropdownMenuItem(
                       value: c.id,
@@ -516,7 +516,7 @@ class _State extends ConsumerState<AddExpenseScreen> {
                           hint: const Text('Select savings account'),
                           decoration: const InputDecoration(border: OutlineInputBorder()),
                           dropdownColor: Colors.white,
-                          style: t.bodyLarge?.copyWith(color: AppColors.dark),
+                          style: t.bodyLarge?.copyWith(color: isDark ? Colors.white : AppColors.dark),
                           items: savingsAccounts.map((a) => DropdownMenuItem(
                             value: a.id,
                             child: Text(a.name, style: const TextStyle(color: AppColors.dark)),
@@ -539,7 +539,7 @@ class _State extends ConsumerState<AddExpenseScreen> {
                   hint: const Text('Select account'),
                   decoration: const InputDecoration(border: OutlineInputBorder()),
                   dropdownColor: Colors.white,
-                  style: t.bodyLarge?.copyWith(color: AppColors.dark),
+                  style: t.bodyLarge?.copyWith(color: isDark ? Colors.white : AppColors.dark),
                   items: spendingAccounts.map((a) => DropdownMenuItem(
                     value: a.id,
                     child: Text(a.name, style: const TextStyle(color: AppColors.dark)),
